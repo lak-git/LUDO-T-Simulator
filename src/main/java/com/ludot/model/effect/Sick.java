@@ -1,6 +1,6 @@
 package com.ludot.model.effect;
 
-import com.ludot.config.GameConstants;
+import com.ludot.config.constant.EffectConstants;
 
 
 public class Sick implements EffectState
@@ -9,7 +9,7 @@ public class Sick implements EffectState
 
 
     public Sick(){
-        this.turnsRemaining = GameConstants.SICK_DURATION_TURNS;
+        this.turnsRemaining = EffectConstants.SICK_DURATION_TURNS;
     }
 
     @Override

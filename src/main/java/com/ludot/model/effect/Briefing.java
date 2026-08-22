@@ -1,5 +1,7 @@
 package com.ludot.model.effect;
 
+import com.ludot.config.constant.EffectConstants;
+
 
 public class Briefing implements EffectState
 {
@@ -9,7 +11,7 @@ public class Briefing implements EffectState
     
     public Briefing()
     {
-        this.turnsRemaining = GameConstants.BRIEFING_DURATION_ROUNDS;
+        this.turnsRemaining = EffectConstants.BRIEFING_DURATION_ROUNDS;
         this.consecutiveRollCount = 0;
     }
 

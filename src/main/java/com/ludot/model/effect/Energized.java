@@ -1,6 +1,6 @@
 package com.ludot.model.effect;
 
-import com.ludot.config.GameConstants;
+import com.ludot.config.constant.EffectConstants;
 
 
 public class Energized implements EffectState
@@ -9,7 +9,7 @@ public class Energized implements EffectState
 
 
     public Energized(){
-        this.turnsRemaining = GameConstants.ENERGIZED_DURATION_TURNS;
+        this.turnsRemaining = EffectConstants.ENERGIZED_DURATION_TURNS;
     }
 
     @Override
