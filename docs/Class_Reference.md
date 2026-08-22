@@ -11,7 +11,7 @@ Legend: 🔷 interface · 🔶 abstract class · ⬛ concrete class · 🔸 enum
 - 🔸 **Colour** — `RED, GREEN, YELLOW, BLUE`
 - 🔸 **Direction** — `CLOCKWISE, COUNTERCLOCKWISE`
 - 🔸 **CoinSide** — `HEADS, TAILS`
-- 🔸 **TeleportDestination** — `ALPHA, BETA, GAMMA, BASE, X, APPROACH` (T-11)
+- 🔸 **Teleportation** — `ALPHA, BETA, GAMMA, BASE, X, APPROACH` (T-11)
 
 ---
 
@@ -117,7 +117,7 @@ Result/value types (plain classes, not sealed — these are field bundles, not "
 
 - ⬛ **ValidationResult** — `boolean legal; Optional<Piece> blockingPiece; Optional<BoardPosition> partialMoveAllowed` (Rule 7/T-3 partial move up to a block)
 - ⬛ **MoveOutcome** — `BoardPosition from; BoardPosition to; Optional<Piece> captured; Optional<Blockade> blockadeFormed`
-- ⬛ **TeleportOutcome** — `TeleportDestination destination; Optional<EffectState> statusApplied; boolean triggeredReset`
+- ⬛ **TeleportOutcome** — `Teleportation destination; Optional<EffectState> statusApplied; boolean triggeredReset`
 - ⬛ **TurnOutcome** — aggregates the above as applicable, plus `boolean bonusRoll` (Rule 4 six / T-2 capture bonus)
 
 *Justification: interfaces at these boundaries exist so `TurnResolutionService` (and `GameEngine`, transitively) can be tested with stub collaborators — same rationale as `RNG`, applied consistently.*

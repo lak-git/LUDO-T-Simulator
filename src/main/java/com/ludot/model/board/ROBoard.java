@@ -1,7 +1,7 @@
 package com.ludot.model.board;
 
 import java.util.Optional;
-import com.ludot.config.enums.Colour;;
+import com.ludot.config.enums.Colour;
 import com.ludot.model.board.cell.MysteryCell;
 import com.ludot.model.piece.Movable;
 import com.ludot.model.position.BoardPosition;

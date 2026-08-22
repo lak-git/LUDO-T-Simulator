@@ -14,7 +14,7 @@ public class Sick implements EffectState
 
     @Override
     public byte adjustRoll(byte roll){
-        return roll / 2;
+        return (byte) (roll / 2);
     }
 
     @Override

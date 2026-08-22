@@ -12,5 +12,5 @@ public interface BlockadeService
 {
     Optional<Blockade> blockadeAt(BoardPosition position, ROBoard board);
     MoveOutcome moveBlockade(Blockade blockade, byte roll);
-    void forceBreak(Blockade blockade, Piece pieceLeftBehind)
+    void forceBreak(Blockade blockade, Piece pieceLeftBehind);
 }

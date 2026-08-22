@@ -3,5 +3,5 @@ package com.ludot.view.observer;
 
 public interface GameEventListener
 {
-    void onEvent(GameEvent event)
+    void onEvent(GameEvent event);
 }

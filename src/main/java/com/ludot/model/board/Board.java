@@ -1,7 +1,6 @@
 package com.ludot.model.board;
 
 
-import com.ludot.model.board.ROBoard;
 import com.ludot.model.board.cell.MysteryCell;
 import com.ludot.model.piece.Piece;
 import com.ludot.model.position.BoardPosition;
