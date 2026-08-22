@@ -3,44 +3,66 @@ package com.ludot.model.piece;
 import com.ludot.config.enums.Colour;
 import com.ludot.config.enums.Direction;
 import com.ludot.model.effect.EffectState;
-import com.ludot.model.position.BoardPosition;
+import com.ludot.model.effect.Normal;
 
 
-public class Piece implements Movable
+public final class Piece implements Movable
 {
     public final Colour colour;
     public final byte index;
-    private BoardPosition position;
     private Direction direction;
     private EffectState state;
     private byte captureCount;
 
 
-    public Piece(Colour colour, byte index){
-        // TODO: Need to implement
+    public Piece(Colour colour, byte index)
+    {
+        this.colour = colour;
+        this.index = index;
+        this.direction = null;
+        this.state = new Normal();
+        this.captureCount = 0;
     }
 
-    public void relocateTo(BoardPosition position){
-        // TODO: Need to implement
+    public Direction direction()
+    {
+        return direction;
     }
 
-    public void resetToBase(){
-        // TODO: Need to implement
-    }
-
-    public void recordCapture(){
-        // TODO: Need to implement
-    }
-
-    public boolean hasCaptured(){
-        return this.captureCount > 0;
-    }
-
-    public void changeDirection(Direction direction){
+    public void changeDirection(Direction direction)
+    {
         this.direction = direction;
     }
 
-    public void applyEffect(EffectState state){
+    public EffectState state()
+    {
+        return state;
+    }
+
+    public void applyEffect(EffectState state)
+    {
         this.state = state;
+    }
+
+    public byte captureCount()
+    {
+        return captureCount;
+    }
+
+    public void recordCapture()
+    {
+        captureCount++;
+    }
+
+    public boolean hasCaptured()
+    {
+        return captureCount > 0;
+    }
+
+    public void resetToBase()
+    {
+        this.direction = null;
+        this.state = new Normal();
+        this.captureCount = 0;
     }
 }

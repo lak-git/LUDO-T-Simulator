@@ -24,7 +24,7 @@ public class Energized implements EffectState
 
     @Override
     public EffectState afterTurnsElapsed(){
-        // TODO: Need to Implement
-        return this;
+        turnsRemaining--;
+        return turnsRemaining > 0 ? this : new Normal();
     }
 }

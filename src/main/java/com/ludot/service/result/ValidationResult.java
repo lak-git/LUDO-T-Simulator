@@ -7,7 +7,30 @@ import com.ludot.model.position.BoardPosition;
 
 public class ValidationResult
 {
-    private boolean result;
-    private Optional<Piece> blockingPiece;
-    private Optional<BoardPosition> partialMoveAllowed;
+    private final boolean legal;
+    private final Optional<Piece> blockingPiece;
+    private final Optional<BoardPosition> partialMoveAllowed;
+
+
+    public ValidationResult(boolean legal, Optional<Piece> blockingPiece, Optional<BoardPosition> partialMoveAllowed)
+    {
+        this.legal = legal;
+        this.blockingPiece = blockingPiece;
+        this.partialMoveAllowed = partialMoveAllowed;
+    }
+
+    public boolean isLegal()
+    {
+        return legal;
+    }
+
+    public Optional<Piece> blockingPiece()
+    {
+        return blockingPiece;
+    }
+
+    public Optional<BoardPosition> partialMoveAllowed()
+    {
+        return partialMoveAllowed;
+    }
 }

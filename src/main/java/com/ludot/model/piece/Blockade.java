@@ -1,28 +1,39 @@
 package com.ludot.model.piece;
 
+import java.util.Collections;
 import java.util.List;
 import com.ludot.config.enums.Direction;
-import com.ludot.model.effect.EffectState;
-import com.ludot.model.position.BoardPosition;
 
 
-public class Blockade implements Movable
+public final class Blockade implements Movable
 {
-    private List<Piece> occupants;
-    private BoardPosition position;
+    private final List<Piece> occupants;
     private Direction direction;
-    private EffectState state;
 
 
-    public void relocateTo(BoardPosition position){
-        // TODO: Need to implement
+    public Blockade(List<Piece> occupants)
+    {
+        this.occupants = List.copyOf(occupants);
+        this.direction = null;
     }
 
-    public void changeDirection(Direction direction){
+    public List<Piece> occupants()
+    {
+        return Collections.unmodifiableList(occupants);
+    }
+
+    public int size()
+    {
+        return occupants.size();
+    }
+
+    public Direction direction()
+    {
+        return direction;
+    }
+
+    public void changeDirection(Direction direction)
+    {
         this.direction = direction;
-    }
-
-    public void applyEffect(EffectState state){
-        this.state = state;
     }
 }

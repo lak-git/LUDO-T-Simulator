@@ -6,16 +6,37 @@ A zero-interaction simulation of the LUDO-T Ludo variant.
 
 ```
 com.ludot
-├──
-│
-(tree)
+├── config
+│   ├── constant
+│   └── enums
+├── controller
+├── model
+│   ├── board
+│   │   └── cell
+│   ├── effect
+│   ├── piece
+│   ├── player
+│   │   ├── action
+│   │   ├── rule
+│   │   └── strategy
+│   └── position
+├── service
+│   └── result
+├── utils
+│   └── random
+└── view
+    └── observer
 ```
 
 ## App Workflow
 
-```bash
-TBA
-```
+| Command | What it does |
+|---|---|
+| `mvn compile` | Compile the sources |
+| `mvn exec:java` | Run the simulator from source |
+| `mvn test` | Run the unit tests |
+| `mvn package` then `java -jar target/ludo-t-simulator-1.0-SNAPSHOT.jar` | Build and run the executable jar |
+| `mvn clean` | Remove build output |
 
 ## Notes
 
