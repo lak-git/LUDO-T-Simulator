@@ -78,4 +78,23 @@ public class EmptyBaseOnSixRuleTest
 
         assertFalse(new EmptyBaseOnSixRule().isApplicable(context));
     }
+
+    @Test
+    public void notApplicableWhenAnOpponentBlockadeSitsOnX()
+    {
+        FourPlayerBoard board = new FourPlayerBoard();
+        List<Piece> pieces = List.of(
+            new Piece(Colour.RED, (byte) 1),
+            new Piece(Colour.RED, (byte) 2),
+            new Piece(Colour.RED, (byte) 3),
+            new Piece(Colour.RED, (byte) 4));
+        board.place(new com.ludot.model.piece.Blockade(List.of(
+                new Piece(Colour.GREEN, (byte) 1), new Piece(Colour.GREEN, (byte) 2))),
+            board.xCellFor(Colour.RED));
+
+        Player player = new AIPlayer(Colour.RED, pieces, new RedStrategy());
+        TurnContext context = new TurnContext((byte) 6, player, board);
+
+        assertFalse(new EmptyBaseOnSixRule().isApplicable(context));
+    }
 }

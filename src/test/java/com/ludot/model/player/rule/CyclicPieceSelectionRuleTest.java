@@ -8,7 +8,10 @@ import java.util.List;
 
 import org.junit.Test;
 import com.ludot.config.enums.Colour;
+import com.ludot.config.enums.Direction;
 import com.ludot.model.board.FourPlayerBoard;
+import com.ludot.model.piece.Blockade;
+import com.ludot.model.piece.Movable;
 import com.ludot.model.piece.Piece;
 import com.ludot.model.player.AIPlayer;
 import com.ludot.model.player.Player;
@@ -26,20 +29,21 @@ public class CyclicPieceSelectionRuleTest
 {
     private static List<Piece> bluePieces()
     {
-        return List.of(
+        List<Piece> pieces = List.of(
             new Piece(Colour.BLUE, (byte) 1),
             new Piece(Colour.BLUE, (byte) 2),
             new Piece(Colour.BLUE, (byte) 3),
             new Piece(Colour.BLUE, (byte) 4));
+        pieces.forEach(piece -> piece.changeDirection(Direction.CLOCKWISE));
+        return pieces;
     }
 
     @Test
-    public void rotatesThroughPiecesSkipsBlockedOnesAndWrapsAround()
+    public void rotatesThroughPiecesAndTreatsBlockadeMembersAsMovable()
     {
         FourPlayerBoard board = new FourPlayerBoard();
         List<Piece> pieces = bluePieces();
         board.place(pieces.get(0), new StandardPath((byte) 10));
-        // B2@24 would land on own B3@27 -> not movable this turn.
         board.place(pieces.get(1), new StandardPath((byte) 24));
         board.place(pieces.get(2), new StandardPath((byte) 27));
         // B4 stays in base (roll is not a six).
@@ -51,13 +55,17 @@ public class CyclicPieceSelectionRuleTest
         PlayerAction first = rule.apply(new TurnContext((byte) 3, player, board));
         assertEquals(new AdvancePiece(pieces.get(0), (byte) 3), first);
 
-        // Turn 2: B2 blocked by own B3; B3 (27 -> 30) is chosen instead.
+        // Turn 2: B2 lands on own B3 -> block formation (legal in M3).
         PlayerAction second = rule.apply(new TurnContext((byte) 3, player, board));
-        assertEquals(new AdvancePiece(pieces.get(2), (byte) 3), second);
+        assertEquals(new AdvancePiece(pieces.get(1), (byte) 3), second);
 
-        // Turn 3: B4 unmovable; wraps around to B1 (13 -> 16).
+        // Turn 3: B3's slot is up; its move (27 -> 30) is a legal advance.
         PlayerAction third = rule.apply(new TurnContext((byte) 3, player, board));
-        assertEquals(new AdvancePiece(pieces.get(0), (byte) 3), third);
+        assertEquals(new AdvancePiece(pieces.get(2), (byte) 3), third);
+
+        // Turn 4: B4 unmovable; wraps around to B1 (13 -> 16).
+        PlayerAction fourth = rule.apply(new TurnContext((byte) 3, player, board));
+        assertEquals(new AdvancePiece(pieces.get(0), (byte) 3), fourth);
     }
 
     @Test
@@ -92,5 +100,25 @@ public class CyclicPieceSelectionRuleTest
         PlayerAction exit = rule.apply(new TurnContext((byte) 6, player, board));
         assertEquals(new MoveFrombase(pieces.get(2)), exit);
         assertSame(pieces.get(2), ((MoveFrombase) exit).piece());
+    }
+
+    @Test
+    public void aPieceLandingOnAnOpponentBlockadeIsNotMovable()
+    {
+        FourPlayerBoard board = new FourPlayerBoard();
+        List<Piece> pieces = bluePieces();
+        board.place(pieces.get(0), new StandardPath((byte) 10));
+        board.place(new Blockade(List.of(new Piece(Colour.RED, (byte) 1), new Piece(Colour.RED, (byte) 2))),
+            new StandardPath((byte) 13));
+        // Blue 13 is blocked by red's blockade: no blue move possible on roll 3.
+        board.place(pieces.get(1), new StandardPath((byte) 40));
+
+        Player player = new AIPlayer(Colour.BLUE, pieces, new BlueStrategy());
+        CyclicPieceSelectionRule rule = new CyclicPieceSelectionRule();
+
+        PlayerAction action = rule.apply(new TurnContext((byte) 3, player, board));
+
+        // B1 (10 -> 13) lands exactly on the blockade: skipped; B2 (40 -> 43) moves.
+        assertEquals(new AdvancePiece(pieces.get(1), (byte) 3), action);
     }
 }

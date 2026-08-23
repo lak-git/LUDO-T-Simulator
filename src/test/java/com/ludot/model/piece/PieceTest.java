@@ -25,6 +25,7 @@ public class PieceTest
         assertNull(piece.direction());
         assertTrue(piece.state() instanceof Normal);
         assertEquals(0, piece.captureCount());
+        assertEquals(0, piece.approachPassCount());
     }
 
     @Test
@@ -70,6 +71,8 @@ public class PieceTest
         piece.changeDirection(Direction.CLOCKWISE);
         piece.applyEffect(new Energized());
         piece.recordCapture();
+        piece.incrementApproachPassCount();
+        piece.incrementApproachPassCount();
 
         piece.resetToBase();
 
@@ -78,5 +81,20 @@ public class PieceTest
         assertTrue(piece.state() instanceof Normal);
         assertEquals(0, piece.captureCount());
         assertFalse(piece.hasCaptured());
+        assertEquals(0, piece.approachPassCount());
+    }
+
+    @Test
+    public void approachPassCountLifecycle()
+    {
+        Piece piece = new Piece(Colour.BLUE, (byte) 4);
+
+        assertEquals(0, piece.approachPassCount());
+
+        piece.incrementApproachPassCount();
+        assertEquals(1, piece.approachPassCount());
+
+        piece.incrementApproachPassCount();
+        assertEquals(2, piece.approachPassCount());
     }
 }

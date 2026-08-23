@@ -9,14 +9,22 @@ import java.util.List;
 
 import org.junit.Before;
 import org.junit.Test;
+import com.ludot.config.enums.CoinSide;
 import com.ludot.config.enums.Colour;
 import com.ludot.config.enums.Direction;
+import com.ludot.model.piece.Blockade;
 import com.ludot.model.piece.Piece;
 import com.ludot.model.position.Base;
 import com.ludot.model.position.Home;
 import com.ludot.model.position.HomeStretch;
 import com.ludot.model.position.StandardPath;
+import com.ludot.view.observer.BlockadeBrokenEvent;
+import com.ludot.view.observer.BlockadeCapturedEvent;
+import com.ludot.view.observer.BlockadeFormedEvent;
+import com.ludot.view.observer.BlockadeMovedEvent;
+import com.ludot.view.observer.CoinTossedEvent;
 import com.ludot.view.observer.DiceRolledEvent;
+import com.ludot.view.observer.HomeGateOpenedEvent;
 import com.ludot.view.observer.PieceAdvancedEvent;
 import com.ludot.view.observer.PieceBlockedEvent;
 import com.ludot.view.observer.PieceCapturedEvent;
@@ -103,12 +111,43 @@ public class ConsoleGameViewTest
     }
 
     @Test
+    public void pieceAdvancedEventFromTheHomeStretchOmitsTheDirectionClause()
+    {
+        // The stretch is one-way: the piece's stored ring direction is stale there.
+        Piece piece = new Piece(Colour.GREEN, (byte) 3);
+        view.onEvent(new PieceAdvancedEvent(Colour.GREEN, piece, new HomeStretch(Colour.GREEN, (byte) 1),
+            new HomeStretch(Colour.GREEN, (byte) 3), (byte) 2, Direction.COUNTERCLOCKWISE));
+
+        assertEquals("green moves piece G3 from location greenhomepath1 to greenhomepath3 by 2 units.\n",
+            output());
+    }
+
+    @Test
+    public void pieceAdvancedEventFromHomeOmitsTheDirectionClause()
+    {
+        Piece piece = new Piece(Colour.BLUE, (byte) 1);
+        view.onEvent(new PieceAdvancedEvent(Colour.BLUE, piece, new Home(),
+            new HomeStretch(Colour.BLUE, (byte) 0), (byte) 1, Direction.CLOCKWISE));
+
+        assertEquals("blue moves piece B1 from location Home to bluehomepath0 by 1 units.\n", output());
+    }
+
+    @Test
+    public void homeGateOpenedEventPrintsTheExactLine()
+    {
+        view.onEvent(new HomeGateOpenedEvent(Colour.YELLOW));
+
+        assertEquals("The home gate opens for the yellow player: no opponent pieces remain to capture.\n",
+            output());
+    }
+
+    @Test
     public void pieceBlockedEventPrintsBothLinesWhenPieceAndBlockerKnown()
     {
         Piece piece = new Piece(Colour.RED, (byte) 1);
         Piece blocker = new Piece(Colour.GREEN, (byte) 2);
         view.onEvent(new PieceBlockedEvent(Colour.RED, piece, new StandardPath((byte) 10),
-            new StandardPath((byte) 13), blocker));
+            new StandardPath((byte) 13), blocker, null));
 
         assertEquals("red piece R1 is blocked from moving from 10 to 13 by green piece G2.\n"
             + "red does not have other pieces in the board to move instead of the blocked piece. "
@@ -121,7 +160,7 @@ public class ConsoleGameViewTest
         Piece piece = new Piece(Colour.BLUE, (byte) 2);
         Piece blocker = new Piece(Colour.BLUE, (byte) 1);
         view.onEvent(new PieceBlockedEvent(Colour.BLUE, piece, new Base(),
-            new StandardPath((byte) 13), blocker));
+            new StandardPath((byte) 13), blocker, null));
 
         assertEquals("blue piece B2 is blocked from moving from Base to 13 by blue piece B1.\n"
             + "blue does not have other pieces in the board to move instead of the blocked piece. "
@@ -131,10 +170,23 @@ public class ConsoleGameViewTest
     @Test
     public void pieceBlockedEventPrintsOnlyTheIgnoreLineWhenNoPiece()
     {
-        view.onEvent(new PieceBlockedEvent(Colour.RED, null, null, null, null));
+        view.onEvent(new PieceBlockedEvent(Colour.RED, null, null, null, null, null));
 
         assertEquals("red does not have other pieces in the board to move instead of the blocked piece. "
             + "Ignoring the throw and moving on to the next player.\n", output());
+    }
+
+    @Test
+    public void pieceBlockedEventPartialVariantPrintsTheCellBeforeTheBlock()
+    {
+        Piece piece = new Piece(Colour.RED, (byte) 1);
+        Piece blocker = new Piece(Colour.GREEN, (byte) 2);
+        view.onEvent(new PieceBlockedEvent(Colour.RED, piece, new StandardPath((byte) 10),
+            new StandardPath((byte) 14), blocker, new StandardPath((byte) 13)));
+
+        assertEquals("red piece R1 is blocked from moving from 10 to 14 by green piece G2.\n"
+            + "red does not have other pieces in the board to move instead of the blocked piece. "
+            + "Moved the piece to square 13 which is the cell before the block.\n", output());
     }
 
     @Test
@@ -172,5 +224,91 @@ public class ConsoleGameViewTest
         view.onEvent(new PlayerWonEvent(Colour.BLUE));
 
         assertEquals("blue player wins!!!\n", output());
+    }
+
+    // ---------- M3: coin and blockade templates ----------
+
+    @Test
+    public void coinTossedEventPrintsTheTossAndDirection()
+    {
+        view.onEvent(new CoinTossedEvent(Colour.RED, CoinSide.HEADS));
+
+        assertEquals("The coin is flipped by the red player and the result is heads. "
+            + "Therefore, the piece moves in the clockwise direction.\n", output());
+    }
+
+    @Test
+    public void coinTossedEventTailsPrintsCounterclockwise()
+    {
+        view.onEvent(new CoinTossedEvent(Colour.GREEN, CoinSide.TAILS));
+
+        assertEquals("The coin is flipped by the green player and the result is tails. "
+            + "Therefore, the piece moves in the counterclockwise direction.\n", output());
+    }
+
+    @Test
+    public void blockadeFormedEventJoinsNamesWithAnd()
+    {
+        Blockade blockade = new Blockade(List.of(new Piece(Colour.RED, (byte) 1), new Piece(Colour.RED, (byte) 2)));
+        view.onEvent(new BlockadeFormedEvent(Colour.RED, blockade, new StandardPath((byte) 5)));
+
+        assertEquals("The red player forms a block with pieces R1 and R2 at location 5.\n", output());
+    }
+
+    @Test
+    public void blockadeFormedEventWithThreePiecesUsesCommasAndAnd()
+    {
+        Blockade blockade = new Blockade(List.of(
+            new Piece(Colour.GREEN, (byte) 1), new Piece(Colour.GREEN, (byte) 2), new Piece(Colour.GREEN, (byte) 3)));
+        view.onEvent(new BlockadeFormedEvent(Colour.GREEN, blockade, new StandardPath((byte) 5)));
+
+        assertEquals("The green player forms a block with pieces G1, G2 and G3 at location 5.\n", output());
+    }
+
+    @Test
+    public void blockadeMovedEventPrintsTheMoveAndPerOccupantLines()
+    {
+        Blockade blockade = new Blockade(List.of(new Piece(Colour.GREEN, (byte) 1), new Piece(Colour.GREEN, (byte) 2)));
+        view.onEvent(new BlockadeMovedEvent(Colour.GREEN, blockade, new StandardPath((byte) 10),
+            new StandardPath((byte) 8), (byte) 2, Direction.COUNTERCLOCKWISE));
+
+        assertEquals("green player moves the block from location 10 to 8 by 2 units in counterclockwise direction.\n"
+            + "green moves piece G1 from location 10 to 8 by 2 units in counterclockwise direction.\n"
+            + "green moves piece G2 from location 10 to 8 by 2 units in counterclockwise direction.\n", output());
+    }
+
+    @Test
+    public void blockadeCapturedEventPrintsTheBlockCaptureAndCounts()
+    {
+        Blockade capturer = new Blockade(List.of(new Piece(Colour.RED, (byte) 1), new Piece(Colour.RED, (byte) 2)));
+        Blockade captured = new Blockade(List.of(new Piece(Colour.GREEN, (byte) 1), new Piece(Colour.GREEN, (byte) 2)));
+        view.onEvent(new BlockadeCapturedEvent(Colour.RED, capturer, Colour.GREEN, captured,
+            new StandardPath((byte) 8), 1, 3));
+
+        assertEquals("red player's block captures the green player's block at location 8 "
+            + "and returns it to the base.\n"
+            + "green player now has 1/4 on pieces on the board and 3/4 pieces on the base.\n", output());
+    }
+
+    @Test
+    public void blockadeBrokenEventByForcePrintsBreakAndStayerLine()
+    {
+        Piece stayer = new Piece(Colour.RED, (byte) 1);
+        view.onEvent(new BlockadeBrokenEvent(Colour.RED, new StandardPath((byte) 10),
+            List.of(new Piece(Colour.RED, (byte) 2)), (byte) 6, true, stayer));
+
+        assertEquals("red player's block at location 10 is broken by force.\n"
+            + "Piece R1 remains at location 10.\n", output());
+    }
+
+    @Test
+    public void blockadeBrokenEventVoluntaryPrintsBreakWithoutByForce()
+    {
+        Piece stayer = new Piece(Colour.GREEN, (byte) 1);
+        view.onEvent(new BlockadeBrokenEvent(Colour.GREEN, new StandardPath((byte) 10),
+            List.of(new Piece(Colour.GREEN, (byte) 2)), (byte) 3, false, stayer));
+
+        assertEquals("green player's block at location 10 is broken.\n"
+            + "Piece G1 remains at location 10.\n", output());
     }
 }

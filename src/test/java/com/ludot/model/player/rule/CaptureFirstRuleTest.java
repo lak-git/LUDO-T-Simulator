@@ -9,6 +9,7 @@ import java.util.List;
 
 import org.junit.Test;
 import com.ludot.config.enums.Colour;
+import com.ludot.config.enums.Direction;
 import com.ludot.model.board.FourPlayerBoard;
 import com.ludot.model.piece.Piece;
 import com.ludot.model.player.AIPlayer;
@@ -24,11 +25,13 @@ public class CaptureFirstRuleTest
 {
     private static List<Piece> redPieces()
     {
-        return List.of(
+        List<Piece> pieces = List.of(
             new Piece(Colour.RED, (byte) 1),
             new Piece(Colour.RED, (byte) 2),
             new Piece(Colour.RED, (byte) 3),
             new Piece(Colour.RED, (byte) 4));
+        pieces.forEach(piece -> piece.changeDirection(Direction.CLOCKWISE));
+        return pieces;
     }
 
     @Test
@@ -85,6 +88,49 @@ public class CaptureFirstRuleTest
 
         Player player = new AIPlayer(Colour.RED, pieces, new RedStrategy());
         TurnContext context = new TurnContext((byte) 2, player, board);
+
+        assertFalse(new CaptureFirstRule().isApplicable(context));
+    }
+
+    @Test
+    public void onlyNeedyModeExcludesPiecesThatAlreadyCaptured()
+    {
+        FourPlayerBoard board = new FourPlayerBoard();
+        List<Piece> pieces = redPieces();
+        // R1 (already captured) could capture green@14 (green is 25 from its home);
+        // R2 (needy) could capture yellow@10 (yellow is 42 from its home).
+        board.place(pieces.get(0), new StandardPath((byte) 11));
+        board.place(pieces.get(1), new StandardPath((byte) 7));
+        pieces.get(0).recordCapture();
+        board.place(new Piece(Colour.GREEN, (byte) 1), new StandardPath((byte) 14));
+        board.place(new Piece(Colour.YELLOW, (byte) 1), new StandardPath((byte) 10));
+
+        Player player = new AIPlayer(Colour.RED, pieces, new RedStrategy());
+        TurnContext context = new TurnContext((byte) 3, player, board);
+
+        CaptureFirstRule needy = new CaptureFirstRule(true);
+        assertTrue(needy.isApplicable(context));
+        // Only the needy R2 may capture: yellow@10 is its target.
+        assertSame(pieces.get(1), ((AdvancePiece) needy.apply(context)).piece());
+
+        CaptureFirstRule any = new CaptureFirstRule(false);
+        assertTrue(any.isApplicable(context));
+        // In any-capture mode green@14 (25 from home) beats yellow@10 (42 from home).
+        assertSame(pieces.get(0), ((AdvancePiece) any.apply(context)).piece());
+    }
+
+    @Test
+    public void blockadeMembersAreNotCaptureCandidates()
+    {
+        FourPlayerBoard board = new FourPlayerBoard();
+        List<Piece> pieces = redPieces();
+        // R1+R2 blockaded at 10; an opponent sits at 13 (reachable only by breaking).
+        board.place(new com.ludot.model.piece.Blockade(List.of(pieces.get(0), pieces.get(1))),
+            new StandardPath((byte) 10));
+        board.place(new Piece(Colour.GREEN, (byte) 1), new StandardPath((byte) 13));
+
+        Player player = new AIPlayer(Colour.RED, pieces, new RedStrategy());
+        TurnContext context = new TurnContext((byte) 3, player, board);
 
         assertFalse(new CaptureFirstRule().isApplicable(context));
     }

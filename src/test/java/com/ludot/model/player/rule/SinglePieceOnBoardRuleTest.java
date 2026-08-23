@@ -8,7 +8,9 @@ import java.util.List;
 
 import org.junit.Test;
 import com.ludot.config.enums.Colour;
+import com.ludot.config.enums.Direction;
 import com.ludot.model.board.FourPlayerBoard;
+import com.ludot.model.piece.Blockade;
 import com.ludot.model.piece.Piece;
 import com.ludot.model.player.AIPlayer;
 import com.ludot.model.player.Player;
@@ -23,11 +25,13 @@ public class SinglePieceOnBoardRuleTest
 {
     private static List<Piece> redPieces()
     {
-        return List.of(
+        List<Piece> pieces = List.of(
             new Piece(Colour.RED, (byte) 1),
             new Piece(Colour.RED, (byte) 2),
             new Piece(Colour.RED, (byte) 3),
             new Piece(Colour.RED, (byte) 4));
+        pieces.forEach(piece -> piece.changeDirection(Direction.CLOCKWISE));
+        return pieces;
     }
 
     @Test
@@ -77,5 +81,21 @@ public class SinglePieceOnBoardRuleTest
         FourPlayerBoard emptyBoard = new FourPlayerBoard();
         assertFalse(new SinglePieceOnBoardRule().isApplicable(
             new TurnContext((byte) 6, player, emptyBoard)));
+    }
+
+    @Test
+    public void notApplicableWhenTheXCellHoldsAnOpponentBlockade()
+    {
+        FourPlayerBoard board = new FourPlayerBoard();
+        List<Piece> pieces = redPieces();
+        board.place(pieces.get(0), new StandardPath((byte) 12));
+        board.place(new Blockade(List.of(new Piece(Colour.GREEN, (byte) 1), new Piece(Colour.GREEN, (byte) 2))),
+            board.xCellFor(Colour.RED));
+
+        Player player = new AIPlayer(Colour.RED, pieces, new RedStrategy());
+
+        // The exit would be invalid (opponent blockade on X): the rule stays silent.
+        assertFalse(new SinglePieceOnBoardRule().isApplicable(
+            new TurnContext((byte) 6, player, board)));
     }
 }
