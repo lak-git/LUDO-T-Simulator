@@ -113,4 +113,103 @@ public class FourPlayerBoardTest
 
         assertSame(mysteryCell, board.currentMysteryCell());
     }
+
+    // ---------- M2: destinationAfter / positionOf / isAtHome ----------
+
+    @Test
+    public void destinationAfterWrapsForwardAcrossTheStandardPath()
+    {
+        assertEquals(new StandardPath((byte) 1),
+            board.destinationAfter(new StandardPath((byte) 50), 3, Colour.RED).get());
+    }
+
+    @Test
+    public void destinationAfterLandingExactlyOnApproachStaysOnStandardPath()
+    {
+        // Red approach cell is 20; from 18 with 2 steps the approach is hit exactly.
+        assertEquals(new StandardPath((byte) 20),
+            board.destinationAfter(new StandardPath((byte) 18), 2, Colour.RED).get());
+    }
+
+    @Test
+    public void destinationAfterPassingApproachEntersHomeStretchAtRightOffset()
+    {
+        // From 18, red's approach (20) is 2 cells away; 5 steps leaves 2 into the stretch.
+        assertEquals(new HomeStretch(Colour.RED, (byte) 2),
+            board.destinationAfter(new StandardPath((byte) 18), 5, Colour.RED).get());
+    }
+
+    @Test
+    public void destinationAfterExactLandingOnHome()
+    {
+        // 2 to the approach, then 6 more lands exactly on Home.
+        assertEquals(new Home(),
+            board.destinationAfter(new StandardPath((byte) 18), 8, Colour.RED).get());
+    }
+
+    @Test
+    public void destinationAfterOvershootingHomeIsImpossible()
+    {
+        assertFalse(board.destinationAfter(new StandardPath((byte) 18), 9, Colour.RED).isPresent());
+    }
+
+    @Test
+    public void destinationAfterFromHomeStretchAdvancesAndReachesHomeExactly()
+    {
+        assertEquals(new HomeStretch(Colour.GREEN, (byte) 3),
+            board.destinationAfter(new HomeStretch(Colour.GREEN, (byte) 0), 3, Colour.GREEN).get());
+        assertEquals(new Home(),
+            board.destinationAfter(new HomeStretch(Colour.GREEN, (byte) 3), 2, Colour.GREEN).get());
+    }
+
+    @Test
+    public void destinationAfterFromHomeStretchOvershootIsImpossible()
+    {
+        assertFalse(board.destinationAfter(new HomeStretch(Colour.GREEN, (byte) 3), 3, Colour.GREEN).isPresent());
+    }
+
+    @Test
+    public void destinationAfterFromBaseOrHomeIsImpossible()
+    {
+        assertFalse(board.destinationAfter(new Base(), 3, Colour.RED).isPresent());
+        assertFalse(board.destinationAfter(new Home(), 3, Colour.RED).isPresent());
+    }
+
+    @Test
+    public void positionOfFindsPiecesOnBothPathKindsAndAbsentOtherwise()
+    {
+        Piece onPath = new Piece(Colour.RED, (byte) 1);
+        Piece onStretch = new Piece(Colour.BLUE, (byte) 2);
+        Piece inBase = new Piece(Colour.GREEN, (byte) 3);
+        Piece finished = new Piece(Colour.YELLOW, (byte) 4);
+
+        board.place(onPath, new StandardPath((byte) 7));
+        board.place(onStretch, new HomeStretch(Colour.BLUE, (byte) 4));
+        board.place(finished, new Home());
+
+        assertEquals(new StandardPath((byte) 7), board.positionOf(onPath).get());
+        assertEquals(new HomeStretch(Colour.BLUE, (byte) 4), board.positionOf(onStretch).get());
+        assertFalse(board.positionOf(inBase).isPresent());
+        // Home is not a board cell: finished pieces have no position.
+        assertFalse(board.positionOf(finished).isPresent());
+    }
+
+    @Test
+    public void isAtHomeTracksPlaceAndClear()
+    {
+        Piece finished = new Piece(Colour.RED, (byte) 1);
+        Piece onBoard = new Piece(Colour.RED, (byte) 2);
+
+        assertFalse(board.isAtHome(finished));
+
+        board.place(finished, new Home());
+        assertTrue(board.isAtHome(finished));
+        assertFalse(board.isAtHome(onBoard));
+
+        board.place(onBoard, new StandardPath((byte) 3));
+        assertFalse(board.isAtHome(onBoard));
+
+        board.clear(new Home());
+        assertFalse(board.isAtHome(finished));
+    }
 }
