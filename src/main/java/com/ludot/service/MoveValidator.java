@@ -7,5 +7,5 @@ import com.ludot.service.result.ValidationResult;
 
 public interface MoveValidator
 {
-    ValidationResult validateMove(PlayerAction action, ROBoard board);
+    ValidationResult validateMove(PlayerAction action, ROBoard board, byte roll);
 }

@@ -1,20 +1,67 @@
 package com.ludot;
 
+import java.util.ArrayList;
+import java.util.List;
 import com.ludot.config.constant.DiceConstants;
+import com.ludot.config.enums.Colour;
+import com.ludot.controller.GameEngine;
+import com.ludot.controller.RoundTracker;
+import com.ludot.model.board.FourPlayerBoard;
+import com.ludot.model.piece.Piece;
+import com.ludot.model.player.AIPlayer;
+import com.ludot.model.player.Player;
+import com.ludot.model.player.strategy.BlueStrategy;
+import com.ludot.model.player.strategy.GreenStrategy;
+import com.ludot.model.player.strategy.RedStrategy;
+import com.ludot.model.player.strategy.YellowStrategy;
+import com.ludot.service.LudoMoveExecutor;
+import com.ludot.service.LudoMoveValidator;
+import com.ludot.service.LudoTurnResolutionService;
+import com.ludot.utils.random.Coin;
 import com.ludot.utils.random.DefaultRNG;
 import com.ludot.utils.random.Dice;
 import com.ludot.utils.random.RNG;
-import com.ludot.utils.random.Coin;
+import com.ludot.view.ConsoleGameView;
+import com.ludot.view.observer.GameEventPublisher;
+import com.ludot.view.observer.SimpleGameEventPublisher;
 
 
-public class App 
+/** Composition root: builds the object graph; contains no domain logic. */
+public class App
 {
-    private final RNG rng = new DefaultRNG(System.currentTimeMillis());
-    private final Dice dice = new Dice(rng, DiceConstants.SIDES);
-    private final Coin coin = new Coin(rng);
-    
-    public static void main( String[] args )
+    public static void main(String[] args)
     {
-        
+        RNG rng = new DefaultRNG(System.currentTimeMillis());
+        Dice dice = new Dice(rng, DiceConstants.SIDES);
+        // Unused until M3's coin toss; kept constructed per the M2 scope.
+        Coin coin = new Coin(rng);
+
+        FourPlayerBoard board = new FourPlayerBoard();
+
+        List<Player> players = new ArrayList<>();
+        players.add(new AIPlayer(Colour.RED, piecesOf(Colour.RED), new RedStrategy()));
+        players.add(new AIPlayer(Colour.GREEN, piecesOf(Colour.GREEN), new GreenStrategy()));
+        players.add(new AIPlayer(Colour.YELLOW, piecesOf(Colour.YELLOW), new YellowStrategy()));
+        players.add(new AIPlayer(Colour.BLUE, piecesOf(Colour.BLUE), new BlueStrategy()));
+
+        LudoMoveValidator validator = new LudoMoveValidator();
+        LudoMoveExecutor executor = new LudoMoveExecutor();
+        LudoTurnResolutionService turnService = new LudoTurnResolutionService(validator, executor);
+
+        GameEventPublisher publisher = new SimpleGameEventPublisher();
+        publisher.subscribe(new ConsoleGameView(System.out));
+
+        RoundTracker roundTracker = new RoundTracker();
+        GameEngine engine = new GameEngine(board, players, dice, turnService, publisher, roundTracker);
+        engine.run();
+    }
+
+    private static List<Piece> piecesOf(Colour colour)
+    {
+        return List.of(
+            new Piece(colour, (byte) 1),
+            new Piece(colour, (byte) 2),
+            new Piece(colour, (byte) 3),
+            new Piece(colour, (byte) 4));
     }
 }

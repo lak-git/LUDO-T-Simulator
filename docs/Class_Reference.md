@@ -197,3 +197,18 @@ Result/value types (plain classes, not sealed — these are field bundles, not "
 ---
 
 *This is a first pass — as you draw relationships, you'll likely find a few signatures want adjusting (especially `Relocation`/`MoveOutcome`'s exact shape). That's expected; the layer boundaries and responsibility ownership are the part worth keeping fixed.*
+
+---
+
+## 9. Deviations from Reference (implementation decisions)
+
+Verified against the M1 (implemented) code, which is authoritative where it disagrees with the sketches above:
+
+- 🔷 **Movable** — M1 (implemented): a sealed **marker** interface (`permits Piece, Blockade`) with no methods; the reference's `moveBy(byte)` does not exist. *Movement math is a service-layer concern; Java 21 exhaustive `switch` replaces `instanceof` chains. Consequence: the `Relocation` and `PieceMovement` records were deleted.*
+- ⬛ **Piece** — M1 (implemented): no `position` field and no `relocateTo()`/`moveBy()`; `direction` is `null` until first exit from base. *The board owns occupancy — single source of truth.*
+- ⬛ **Blockade** — M1 (implemented): trimmed to `occupants` + `direction` only. *No `moveBy()`/`relocateTo()`/`state` — movement is service-layer, consistent with `Movable`.*
+- 🔷 **Board.place** — M1 (implemented): implemented as `place(Movable, BoardPosition)`, not `place(Piece, BoardPosition)`, and it **replaces** the cell occupant. *Block merge/split logic is a service-layer concern.*
+- ⬛ **Cell** — M1 (implemented): a real mutable class holding the `Movable` occupant, not a placeholder. *`FourPlayerBoard` needs a concrete occupancy slot per cell.*
+- **Naming** — M1 (implemented): `Path`→`StandardPath`; `MysteryCell.location`→`position`; `MoveFromBase`→`MoveFrombase`; `afterTurnElapsed()`→`afterTurnsElapsed()`; `MoveValidator.validate`→`validateMove`; `ValidationResult.result`→`legal`. *Minor renames applied during implementation.*
+- ⬛ **Piece / Blockade** — M1 (implemented): both are `final` classes. *Java requires sealed-interface permittees to be final, sealed, or non-sealed.*
+- 🔷 **GameEvent** — M1 (implemented): currently an empty interface; the sealed event hierarchy lands in M2/M4. *`ConsoleGameView` is not implemented yet either (M2).*

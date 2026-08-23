@@ -1,11 +1,16 @@
 package com.ludot.model.board;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.HashSet;
 import java.util.Optional;
+import java.util.Set;
 import com.ludot.config.constant.BoardConstants;
 import com.ludot.config.enums.Colour;
 import com.ludot.model.board.cell.Cell;
 import com.ludot.model.board.cell.MysteryCell;
 import com.ludot.model.piece.Movable;
+import com.ludot.model.piece.Piece;
 import com.ludot.model.position.Base;
 import com.ludot.model.position.BoardPosition;
 import com.ludot.model.position.Home;
@@ -17,6 +22,10 @@ public class FourPlayerBoard implements Board
 {
     private final Cell[] standardCells;
     private final Cell[][] homeStretchCells;
+    private final Set<Piece> finishedPieces;
+    // Home() carries no piece identity, so clear(Home()) un-finishes the most
+    // recently arrived piece (LIFO). No production path in M2 un-finishes a piece.
+    private final Deque<Piece> homeArrivalOrder;
     private MysteryCell mysteryCell;
 
 
@@ -37,6 +46,8 @@ public class FourPlayerBoard implements Board
             }
         }
 
+        this.finishedPieces = new HashSet<>();
+        this.homeArrivalOrder = new ArrayDeque<>();
         this.mysteryCell = null;
     }
 
@@ -65,9 +76,16 @@ public class FourPlayerBoard implements Board
         {
             case StandardPath p -> standardCells[p.cellIndex()].place(movable);
             case HomeStretch hs -> homeStretchCells[hs.colour().ordinal()][hs.offset()].place(movable);
-            // Base and Home are not board cells; occupancy there is not tracked.
             case Base b -> { }
-            case Home h -> { }
+            // Home is not a board cell: a piece placed here is removed from the game.
+            case Home h ->
+            {
+                if (movable instanceof Piece piece)
+                {
+                    finishedPieces.add(piece);
+                    homeArrivalOrder.addLast(piece);
+                }
+            }
         }
     }
 
@@ -79,8 +97,102 @@ public class FourPlayerBoard implements Board
             case StandardPath p -> standardCells[p.cellIndex()].clear();
             case HomeStretch hs -> homeStretchCells[hs.colour().ordinal()][hs.offset()].clear();
             case Base b -> { }
-            case Home h -> { }
+            case Home h ->
+            {
+                Piece lastArrived = homeArrivalOrder.pollLast();
+                if (lastArrived != null)
+                {
+                    finishedPieces.remove(lastArrived);
+                }
+            }
         }
+    }
+
+    @Override
+    public Optional<BoardPosition> positionOf(Piece piece)
+    {
+        for (byte i = 0; i < standardCells.length; i++)
+        {
+            if (standardCells[i].occupant().orElse(null) == piece)
+            {
+                return Optional.of(new StandardPath(i));
+            }
+        }
+        for (int colour = 0; colour < homeStretchCells.length; colour++)
+        {
+            for (byte offset = 0; offset < homeStretchCells[colour].length; offset++)
+            {
+                if (homeStretchCells[colour][offset].occupant().orElse(null) == piece)
+                {
+                    return Optional.of(new HomeStretch(Colour.values()[colour], offset));
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+    @Override
+    public boolean isAtHome(Piece piece)
+    {
+        return finishedPieces.contains(piece);
+    }
+
+    @Override
+    public Optional<BoardPosition> destinationAfter(BoardPosition from, int steps, Colour colour)
+    {
+        return switch (from)
+        {
+            case Base b -> Optional.empty();
+            case Home h -> Optional.empty();
+            case StandardPath p -> destinationAfterStandardPath(p, steps, colour);
+            case HomeStretch hs -> destinationAfterHomeStretch(hs, steps);
+        };
+    }
+
+    private Optional<BoardPosition> destinationAfterStandardPath(StandardPath from, int steps, Colour colour)
+    {
+        int approach = (((StandardPath) xCellFor(colour)).cellIndex() - 6 + BoardConstants.STANDARD_PATH_LENGTH)
+            % BoardConstants.STANDARD_PATH_LENGTH;
+        int distToApproach = (approach - from.cellIndex() + BoardConstants.STANDARD_PATH_LENGTH)
+            % BoardConstants.STANDARD_PATH_LENGTH;
+
+        if (steps < distToApproach)
+        {
+            return Optional.of(new StandardPath(
+                (byte) ((from.cellIndex() + steps) % BoardConstants.STANDARD_PATH_LENGTH)));
+        }
+        if (steps == distToApproach)
+        {
+            // Landing exactly on the approach counts as passing it (Additional_Context #1);
+            // the piece is still a standard-path cell.
+            return Optional.of(new StandardPath((byte) approach));
+        }
+        // steps > distToApproach: continue into the home stretch.
+        int remaining = steps - distToApproach - 1;
+        if (remaining <= BoardConstants.HOME_STRETCH_LENGTH - 1)
+        {
+            return Optional.of(new HomeStretch(colour, (byte) remaining));
+        }
+        if (remaining == BoardConstants.HOME_STRETCH_LENGTH)
+        {
+            return Optional.of(new Home());
+        }
+        // Overshooting past Home is an illegal move (Rule 10: exact roll needed).
+        return Optional.empty();
+    }
+
+    private Optional<BoardPosition> destinationAfterHomeStretch(HomeStretch from, int steps)
+    {
+        int offset = from.offset() + steps;
+        if (offset < BoardConstants.HOME_STRETCH_LENGTH)
+        {
+            return Optional.of(new HomeStretch(from.colour(), (byte) offset));
+        }
+        if (offset == BoardConstants.HOME_STRETCH_LENGTH)
+        {
+            return Optional.of(new Home());
+        }
+        return Optional.empty();
     }
 
     @Override
