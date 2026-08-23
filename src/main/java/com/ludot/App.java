@@ -1,6 +1,5 @@
 package com.ludot;
 
-import java.util.ArrayList;
 import java.util.List;
 import com.ludot.config.constant.DiceConstants;
 import com.ludot.config.enums.Colour;
@@ -14,6 +13,7 @@ import com.ludot.model.player.strategy.BlueStrategy;
 import com.ludot.model.player.strategy.GreenStrategy;
 import com.ludot.model.player.strategy.RedStrategy;
 import com.ludot.model.player.strategy.YellowStrategy;
+import com.ludot.service.LudoBlockadeService;
 import com.ludot.service.LudoMoveExecutor;
 import com.ludot.service.LudoMoveValidator;
 import com.ludot.service.LudoTurnResolutionService;
@@ -33,20 +33,22 @@ public class App
     {
         RNG rng = new DefaultRNG(System.currentTimeMillis());
         Dice dice = new Dice(rng, DiceConstants.SIDES);
-        // Unused until M3's coin toss; kept constructed per the M2 scope.
         Coin coin = new Coin(rng);
 
         FourPlayerBoard board = new FourPlayerBoard();
 
-        List<Player> players = new ArrayList<>();
-        players.add(new AIPlayer(Colour.RED, piecesOf(Colour.RED), new RedStrategy()));
-        players.add(new AIPlayer(Colour.GREEN, piecesOf(Colour.GREEN), new GreenStrategy()));
-        players.add(new AIPlayer(Colour.YELLOW, piecesOf(Colour.YELLOW), new YellowStrategy()));
-        players.add(new AIPlayer(Colour.BLUE, piecesOf(Colour.BLUE), new BlueStrategy()));
+        Player[] players = new Player[] {
+            new AIPlayer(Colour.RED, piecesOf(Colour.RED), new RedStrategy()),
+            new AIPlayer(Colour.GREEN, piecesOf(Colour.GREEN), new GreenStrategy()),
+            new AIPlayer(Colour.YELLOW, piecesOf(Colour.YELLOW), new YellowStrategy()),
+            new AIPlayer(Colour.BLUE, piecesOf(Colour.BLUE), new BlueStrategy())
+        };
 
         LudoMoveValidator validator = new LudoMoveValidator();
         LudoMoveExecutor executor = new LudoMoveExecutor();
-        LudoTurnResolutionService turnService = new LudoTurnResolutionService(validator, executor);
+        LudoBlockadeService blockadeService = new LudoBlockadeService(validator, executor);
+        LudoTurnResolutionService turnService = new LudoTurnResolutionService(validator, executor,
+            blockadeService, coin);
 
         GameEventPublisher publisher = new SimpleGameEventPublisher();
         publisher.subscribe(new ConsoleGameView(System.out));

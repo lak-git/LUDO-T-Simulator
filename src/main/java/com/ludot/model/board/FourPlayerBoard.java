@@ -7,8 +7,10 @@ import java.util.Optional;
 import java.util.Set;
 import com.ludot.config.constant.BoardConstants;
 import com.ludot.config.enums.Colour;
+import com.ludot.config.enums.Direction;
 import com.ludot.model.board.cell.Cell;
 import com.ludot.model.board.cell.MysteryCell;
+import com.ludot.model.piece.Blockade;
 import com.ludot.model.piece.Movable;
 import com.ludot.model.piece.Piece;
 import com.ludot.model.position.Base;
@@ -27,6 +29,9 @@ public class FourPlayerBoard implements Board
     // recently arrived piece (LIFO). No production path in M2 un-finishes a piece.
     private final Deque<Piece> homeArrivalOrder;
     private MysteryCell mysteryCell;
+    // Monotonic formation counter: each newly formed blockade gets the next number,
+    // so the OLDEST blockade on the board has the smallest formationSequence (T-6).
+    private byte nextBlockadeSequence;
 
 
     public FourPlayerBoard()
@@ -49,6 +54,7 @@ public class FourPlayerBoard implements Board
         this.finishedPieces = new HashSet<>();
         this.homeArrivalOrder = new ArrayDeque<>();
         this.mysteryCell = null;
+        this.nextBlockadeSequence = 1;
     }
 
     @Override
@@ -72,18 +78,42 @@ public class FourPlayerBoard implements Board
     @Override
     public void place(Movable movable, BoardPosition position)
     {
+        // A blockade landing on a cell that already holds a blockade MERGES into
+        // the existing one (growth, not new formation): the existing formation
+        // sequence is preserved by simply not re-numbering the existing blockade.
+        // Assign a fresh sequence only when a blockade is placed on a cell that
+        // does not already hold one.
+        if (movable instanceof Blockade blockade && blockade.formationSequence() == 0
+            && occupantAt(position).orElse(null) instanceof Blockade existing)
+        {
+            blockade.setFormationSequence(existing.formationSequence());
+        }
+        else if (movable instanceof Blockade blockade && blockade.formationSequence() == 0)
+        {
+            blockade.setFormationSequence(nextBlockadeSequence++);
+        }
+
         switch (position)
         {
             case StandardPath p -> standardCells[p.cellIndex()].place(movable);
             case HomeStretch hs -> homeStretchCells[hs.colour().ordinal()][hs.offset()].place(movable);
             case Base b -> { }
             // Home is not a board cell: a piece placed here is removed from the game.
+            // A blockade arriving home finishes ALL its members.
             case Home h ->
             {
                 if (movable instanceof Piece piece)
                 {
                     finishedPieces.add(piece);
                     homeArrivalOrder.addLast(piece);
+                }
+                else if (movable instanceof Blockade blockade)
+                {
+                    for (Piece member : blockade.occupants())
+                    {
+                        finishedPieces.add(member);
+                        homeArrivalOrder.addLast(member);
+                    }
                 }
             }
         }
@@ -113,7 +143,7 @@ public class FourPlayerBoard implements Board
     {
         for (byte i = 0; i < standardCells.length; i++)
         {
-            if (standardCells[i].occupant().orElse(null) == piece)
+            if (contains(standardCells[i].occupant().orElse(null), piece))
             {
                 return Optional.of(new StandardPath(i));
             }
@@ -122,13 +152,19 @@ public class FourPlayerBoard implements Board
         {
             for (byte offset = 0; offset < homeStretchCells[colour].length; offset++)
             {
-                if (homeStretchCells[colour][offset].occupant().orElse(null) == piece)
+                if (contains(homeStretchCells[colour][offset].occupant().orElse(null), piece))
                 {
                     return Optional.of(new HomeStretch(Colour.values()[colour], offset));
                 }
             }
         }
         return Optional.empty();
+    }
+
+    /** A piece is a direct cell occupant or a member of the blockade occupying the cell. */
+    private static boolean contains(Movable occupant, Piece piece)
+    {
+        return occupant == piece || (occupant instanceof Blockade blockade && blockade.contains(piece));
     }
 
     @Override
@@ -138,33 +174,46 @@ public class FourPlayerBoard implements Board
     }
 
     @Override
-    public Optional<BoardPosition> destinationAfter(BoardPosition from, int steps, Colour colour)
+    public Optional<BoardPosition> destinationAfter(BoardPosition from, int steps, Direction direction, Colour colour)
     {
         return switch (from)
         {
             case Base b -> Optional.empty();
             case Home h -> Optional.empty();
-            case StandardPath p -> destinationAfterStandardPath(p, steps, colour);
+            case StandardPath p -> destinationAfterStandardPath(p, steps, direction, colour);
+            // The home stretch is ONE-WAY (T-7): always toward Home, regardless of direction.
             case HomeStretch hs -> destinationAfterHomeStretch(hs, steps);
         };
     }
 
-    private Optional<BoardPosition> destinationAfterStandardPath(StandardPath from, int steps, Colour colour)
+    private Optional<BoardPosition> destinationAfterStandardPath(StandardPath from, int steps, Direction direction,
+                                                                 Colour colour)
     {
-        int approach = (((StandardPath) xCellFor(colour)).cellIndex() - 6 + BoardConstants.STANDARD_PATH_LENGTH)
-            % BoardConstants.STANDARD_PATH_LENGTH;
-        int distToApproach = (approach - from.cellIndex() + BoardConstants.STANDARD_PATH_LENGTH)
-            % BoardConstants.STANDARD_PATH_LENGTH;
+        int i = from.cellIndex();
+        int approach = ((StandardPath) xCellFor(colour)).cellIndex() - 6;
+        approach = safeMod(approach);
+
+        int distToApproach;
+        int target;
+        if (direction == Direction.CLOCKWISE)
+        {
+            distToApproach = safeMod(approach - i);
+            target = safeMod(i + steps);
+        }
+        else
+        {
+            distToApproach = safeMod(i - approach);
+            target = safeMod(i - steps);
+        }
 
         if (steps < distToApproach)
         {
-            return Optional.of(new StandardPath(
-                (byte) ((from.cellIndex() + steps) % BoardConstants.STANDARD_PATH_LENGTH)));
+            return Optional.of(new StandardPath((byte) target));
         }
         if (steps == distToApproach)
         {
             // Landing exactly on the approach counts as passing it (Additional_Context #1);
-            // the piece is still a standard-path cell.
+            // the piece is still on a standard-path cell.
             return Optional.of(new StandardPath((byte) approach));
         }
         // steps > distToApproach: continue into the home stretch.
@@ -179,6 +228,12 @@ public class FourPlayerBoard implements Board
         }
         // Overshooting past Home is an illegal move (Rule 10: exact roll needed).
         return Optional.empty();
+    }
+
+    private static int safeMod(int x)
+    {
+        return ((x % BoardConstants.STANDARD_PATH_LENGTH) + BoardConstants.STANDARD_PATH_LENGTH)
+            % BoardConstants.STANDARD_PATH_LENGTH;
     }
 
     private Optional<BoardPosition> destinationAfterHomeStretch(HomeStretch from, int steps)

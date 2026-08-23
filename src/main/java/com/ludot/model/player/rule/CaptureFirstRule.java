@@ -11,17 +11,34 @@ import com.ludot.model.piece.Piece;
 import com.ludot.model.player.TurnContext;
 import com.ludot.model.player.action.AdvancePiece;
 import com.ludot.model.player.action.PlayerAction;
+import com.ludot.model.player.strategy.AbstractPlayerStrategy;
 import com.ludot.model.position.BoardPosition;
 import com.ludot.model.position.HomeStretch;
 import com.ludot.model.position.StandardPath;
 
 
 /**
- * Red's rule: capture the opponent piece that is closest to ITS OWN home.
+ * Capture an opponent piece by landing on it. Red: onlyNeedy=false (any own
+ * piece may capture; target = the opponent piece closest to ITS OWN home per
+ * the M2 metric). Yellow: onlyNeedy=true (only pieces with captureCount==0 may
+ * capture). Only single-piece moves are considered (never whole blockades).
  * Tie-breaks: lower capturer piece index, then lower target index.
  */
 public class CaptureFirstRule implements PriorityRule
 {
+    private final boolean onlyNeedy;
+
+
+    public CaptureFirstRule()
+    {
+        this(false);
+    }
+
+    public CaptureFirstRule(boolean onlyNeedy)
+    {
+        this.onlyNeedy = onlyNeedy;
+    }
+
     private record CaptureCandidate(Piece capturer, Piece target, BoardPosition targetPosition) {}
 
     @Override
@@ -47,12 +64,16 @@ public class CaptureFirstRule implements PriorityRule
         List<CaptureCandidate> result = new ArrayList<>();
         for (Piece piece : context.player().pieces())
         {
-            Optional<BoardPosition> from = context.board().positionOf(piece);
-            if (from.isEmpty())
+            if (AbstractPlayerStrategy.isBlockadeMember(piece, context.board()))
             {
                 continue;
             }
-            Optional<BoardPosition> destination = context.board().destinationAfter(from.get(), context.roll(), piece.colour);
+            if (onlyNeedy && piece.captureCount() > 0)
+            {
+                continue;
+            }
+            Optional<BoardPosition> destination =
+                AbstractPlayerStrategy.fullLegalDestination(context.board(), piece, context.roll());
             if (destination.isEmpty())
             {
                 continue;
@@ -67,8 +88,8 @@ public class CaptureFirstRule implements PriorityRule
     }
 
     /**
-     * Remaining distance from the target's position to the target's own home:
-     * StandardPath(i) -> (approach - i) mod 52, plus 6 cells through stretch+home;
+     * Remaining distance from the target's position to the target's own home
+     * (M2 metric): StandardPath(i) -> (approach - i) mod 52 + 6;
      * HomeStretch(c, o) -> 5 - o.
      */
     private int remainingDistanceToHome(CaptureCandidate candidate, ROBoard board)
@@ -79,7 +100,7 @@ public class CaptureFirstRule implements PriorityRule
             int approach = ((StandardPath) board.approachCellFor(candidate.target().colour)).cellIndex();
             int toApproach = (approach - path.cellIndex() + BoardConstants.STANDARD_PATH_LENGTH)
                 % BoardConstants.STANDARD_PATH_LENGTH;
-            return toApproach + 6;
+            return toApproach + BoardConstants.HOME_STRETCH_LENGTH + 1;
         }
         if (position instanceof HomeStretch stretch)
         {

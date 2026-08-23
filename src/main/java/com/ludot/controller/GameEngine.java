@@ -7,11 +7,12 @@ import java.util.Map;
 import com.ludot.config.constant.BoardConstants;
 import com.ludot.config.constant.DiceConstants;
 import com.ludot.config.enums.Colour;
-import com.ludot.config.enums.Direction;
 import com.ludot.model.board.Board;
+import com.ludot.model.piece.Blockade;
 import com.ludot.model.piece.Piece;
 import com.ludot.model.player.Player;
 import com.ludot.model.player.action.AdvancePiece;
+import com.ludot.model.player.action.MoveBlockade;
 import com.ludot.model.player.action.MoveFrombase;
 import com.ludot.model.player.action.PlayerAction;
 import com.ludot.model.position.Base;
@@ -21,8 +22,14 @@ import com.ludot.service.TurnResolutionService;
 import com.ludot.service.result.MoveOutcome;
 import com.ludot.service.result.TurnOutcome;
 import com.ludot.utils.random.Dice;
+import com.ludot.view.observer.BlockadeBrokenEvent;
+import com.ludot.view.observer.BlockadeCapturedEvent;
+import com.ludot.view.observer.BlockadeFormedEvent;
+import com.ludot.view.observer.BlockadeMovedEvent;
+import com.ludot.view.observer.CoinTossedEvent;
 import com.ludot.view.observer.DiceRolledEvent;
 import com.ludot.view.observer.GameEventPublisher;
+import com.ludot.view.observer.HomeGateOpenedEvent;
 import com.ludot.view.observer.PieceAdvancedEvent;
 import com.ludot.view.observer.PieceBlockedEvent;
 import com.ludot.view.observer.PieceCapturedEvent;
@@ -38,7 +45,7 @@ import com.ludot.view.observer.RoundStatusEvent;
 public class GameEngine
 {
     private final Board board;
-    private final List<Player> players;
+    private final Player[] players;
     private final Dice dice;
     private final TurnResolutionService turnService;
     private final GameEventPublisher publisher;
@@ -46,7 +53,7 @@ public class GameEngine
     private final Map<Colour, Integer> consecutiveSixes;
 
 
-    public GameEngine(Board board, List<Player> players, Dice dice, TurnResolutionService turnService,
+    public GameEngine(Board board, Player[] players, Dice dice, TurnResolutionService turnService,
                       GameEventPublisher publisher, RoundTracker roundTracker)
     {
         this.board = board;
@@ -159,8 +166,15 @@ public class GameEngine
                 sixes++;
                 if (sixes >= DiceConstants.MAX_CONSECUTIVE_SIXES)
                 {
-                    // Rule 4: a third consecutive six is ignored — forfeit the turn.
+                    // T-6: on a third consecutive six a blockade must break; without
+                    // one the roll is forfeited as in M2 (Rule 4).
                     consecutiveSixes.put(colour, 0);
+                    TurnOutcome breakOutcome = turnService.resolveForcedBreak(player, board);
+                    if (breakOutcome.forcedBreakApplied())
+                    {
+                        publishForcedBreakEvents(colour, breakOutcome);
+                    }
+                    // No bonus roll after a forced break: the turn passes either way.
                     return;
                 }
             }
@@ -170,20 +184,27 @@ public class GameEngine
             }
             consecutiveSixes.put(colour, sixes);
 
-            TurnOutcome outcome = turnService.resolveTurn(player, roll, board);
+            TurnOutcome outcome = turnService.resolveTurn(player, roll, board, players);
             publishOutcomeEvents(colour, outcome);
 
-            if (roll != DiceConstants.VALUE_TO_LEAVE_BASE)
+            // Rule 4 sixes + T-2 capture bonuses keep the turn going.
+            if (!outcome.bonusRoll())
             {
                 return;
             }
-            // Rule 4 bonus roll: loop for the same player.
         }
     }
 
     private void publishOutcomeEvents(Colour colour, TurnOutcome outcome)
     {
         PlayerAction action = outcome.action();
+
+        // T-7: the home gate opened on THIS turn (the buffer crossed the
+        // threshold while validating): announce it before the move events.
+        if (outcome.homeGateOpened())
+        {
+            publisher.publish(new HomeGateOpenedEvent(colour));
+        }
 
         if (outcome.rollIgnored())
         {
@@ -203,12 +224,12 @@ public class GameEngine
             {
                 piece = advance.piece();
                 from = board.positionOf(piece).orElse(null);
-                if (from != null)
+                if (from != null && piece.direction() != null)
                 {
-                    to = board.destinationAfter(from, advance.cells(), piece.colour).orElse(null);
+                    to = board.destinationAfter(from, advance.cells(), piece.direction(), piece.colour).orElse(null);
                 }
             }
-            publisher.publish(new PieceBlockedEvent(colour, piece, from, to, blockingPiece));
+            publisher.publish(new PieceBlockedEvent(colour, piece, from, to, blockingPiece, null));
             return;
         }
 
@@ -218,24 +239,136 @@ public class GameEngine
             int onBoard = countOnBoard(colour);
             int onBase = BoardConstants.PIECES_PER_PLAYER - onBoard - countAtHome(colour);
             publisher.publish(new PieceMovedToStartEvent(colour, piece, onBoard, onBase));
+            // T-1: the toss follows the move to X.
+            if (outcome.coinSide() != null)
+            {
+                publisher.publish(new CoinTossedEvent(colour, outcome.coinSide()));
+            }
+            publishBlockadeFormed(colour, outcome, board.xCellFor(colour));
+            publishSingleCapture(colour, outcome);
         }
         else if (action instanceof AdvancePiece advance)
         {
             Piece piece = advance.piece();
             MoveOutcome move = outcome.move();
-            publisher.publish(new PieceAdvancedEvent(colour, piece, move.from(), move.to(),
-                advance.cells(), Direction.CLOCKWISE));
+            if (outcome.validation().partialMoveAllowed().isPresent())
+            {
+                // T-3 partial: the blocked event replaces the movement event
+                // (a capture at the partial target still publishes its own event).
+                BoardPosition attemptedTo = piece.direction() == null ? move.to()
+                    : board.destinationAfter(move.from(), advance.cells(), piece.direction(), piece.colour)
+                        .orElse(move.to());
+                publisher.publish(new PieceBlockedEvent(colour, piece, move.from(), attemptedTo,
+                    outcome.validation().blockingPiece().orElse(null),
+                    outcome.validation().partialMoveAllowed().orElse(null)));
+                publishSingleCapture(colour, outcome);
+            }
+            else
+            {
+                publisher.publish(new PieceAdvancedEvent(colour, piece, move.from(), move.to(),
+                    advance.cells(), piece.direction()));
+                publishSingleCapture(colour, outcome);
+            }
+            publishBlockadeFormed(colour, outcome, move.to());
+        }
+        else if (action instanceof MoveBlockade moveBlockade)
+        {
+            MoveOutcome move = outcome.move();
+            if (move != null && move.to() != null)
+            {
+                publisher.publish(new BlockadeMovedEvent(colour, moveBlockade.blockade(), move.from(), move.to(),
+                    outcome.blockadeUnits(), outcome.blockadeDirection()));
+                publishSingleCapture(colour, outcome);
+                if (outcome.capturedBlockade().isPresent())
+                {
+                    Blockade captured = outcome.capturedBlockade().get();
+                    int capturedOnBoard = countOnBoard(captured.occupants().get(0).colour);
+                    int capturedOnBase = BoardConstants.PIECES_PER_PLAYER - capturedOnBoard
+                        - countAtHome(captured.occupants().get(0).colour);
+                    publisher.publish(new BlockadeCapturedEvent(colour, moveBlockade.blockade(),
+                        captured.occupants().get(0).colour, captured, move.to(), capturedOnBoard, capturedOnBase));
+                }
+            }
+        }
+
+        // e. Win check after each executed move.
+        if (isFinished(colour))
+        {
+            publisher.publish(new PlayerWonEvent(colour));
+        }
+    }
+
+    private void publishSingleCapture(Colour colour, TurnOutcome outcome)
+    {
+        MoveOutcome move = outcome.move();
+        if (move == null || move.captured().isEmpty())
+        {
+            return;
+        }
+        Piece victim = move.captured().get();
+        // A blockade capturing a single piece speaks with its first occupant's name.
+        Piece capturer = null;
+        if (outcome.action() instanceof AdvancePiece advance)
+        {
+            capturer = advance.piece();
+        }
+        else if (outcome.action() instanceof MoveFrombase exit)
+        {
+            capturer = exit.piece();
+        }
+        else if (outcome.movedBlockade().isPresent())
+        {
+            capturer = outcome.movedBlockade().get().occupants().get(0);
+        }
+        if (capturer == null)
+        {
+            return;
+        }
+        int capturedOnBoard = countOnBoard(victim.colour);
+        int capturedOnBase = BoardConstants.PIECES_PER_PLAYER - capturedOnBoard - countAtHome(victim.colour);
+        publisher.publish(new PieceCapturedEvent(colour, capturer, victim.colour, victim, move.to(),
+            capturedOnBoard, capturedOnBase));
+    }
+
+    private void publishBlockadeFormed(Colour colour, TurnOutcome outcome, BoardPosition at)
+    {
+        if (outcome.blockadeFormed().isPresent())
+        {
+            publisher.publish(new BlockadeFormedEvent(colour, outcome.blockadeFormed().get(), at));
+        }
+    }
+
+    private void publishForcedBreakEvents(Colour colour, TurnOutcome outcome)
+    {
+        Blockade blockade = outcome.brokenBlockade();
+        Piece stayer = blockade.occupants().get(0);
+        BoardPosition at = board.positionOf(stayer).orElse(null);
+
+        List<Piece> leavers = new ArrayList<>();
+        for (MoveOutcome move : outcome.breakMoves())
+        {
+            if (move.piece() != null)
+            {
+                leavers.add(move.piece());
+            }
+        }
+        publisher.publish(new BlockadeBrokenEvent(colour, at, leavers, outcome.breakUnitsEach(), true, stayer));
+
+        for (MoveOutcome move : outcome.breakMoves())
+        {
+            Piece leaver = move.piece();
+            publisher.publish(new PieceAdvancedEvent(colour, leaver, move.from(), move.to(),
+                outcome.breakUnitsEach(), leaver.direction()));
             if (move.captured().isPresent())
             {
                 Piece victim = move.captured().get();
                 int capturedOnBoard = countOnBoard(victim.colour);
                 int capturedOnBase = BoardConstants.PIECES_PER_PLAYER - capturedOnBoard - countAtHome(victim.colour);
-                publisher.publish(new PieceCapturedEvent(colour, piece, victim.colour, victim, move.to(),
+                publisher.publish(new PieceCapturedEvent(colour, leaver, victim.colour, victim, move.to(),
                     capturedOnBoard, capturedOnBase));
             }
         }
 
-        // e. Win check after each executed move.
         if (isFinished(colour))
         {
             publisher.publish(new PlayerWonEvent(colour));

@@ -13,6 +13,7 @@ public final class Piece implements Movable
     private Direction direction;
     private EffectState state;
     private byte captureCount;
+    private byte approachPassCount;
 
 
     public Piece(Colour colour, byte index)
@@ -22,6 +23,7 @@ public final class Piece implements Movable
         this.direction = null;
         this.state = new Normal();
         this.captureCount = 0;
+        this.approachPassCount = 0;
     }
 
     public Direction direction()
@@ -59,10 +61,26 @@ public final class Piece implements Movable
         return captureCount > 0;
     }
 
+    public byte approachPassCount()
+    {
+        return approachPassCount;
+    }
+
+    /** Called by the executor whenever a move's path crosses the piece's own approach cell.
+     *  Saturates instead of overflowing: only "passed at least once" matters (T-7). */
+    public void incrementApproachPassCount()
+    {
+        if (approachPassCount < Byte.MAX_VALUE)
+        {
+            approachPassCount++;
+        }
+    }
+
     public void resetToBase()
     {
         this.direction = null;
         this.state = new Normal();
         this.captureCount = 0;
+        this.approachPassCount = 0;
     }
 }

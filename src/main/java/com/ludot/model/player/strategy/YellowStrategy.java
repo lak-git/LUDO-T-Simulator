@@ -9,10 +9,14 @@ import com.ludot.model.player.rule.PriorityRule;
 
 public class YellowStrategy extends AbstractPlayerStrategy
 {
-    // Assignment 2.1.3: empty base first, then captures, then closest-to-home.
+    // Assignment 2.1.3: empty base first, then captures with NEEDY pieces only
+    // (captureCount == 0), then the closest-to-home piece.
     @Override
     protected List<PriorityRule> priorityRules()
     {
-        return List.of(new EmptyBaseOnSixRule(), new CaptureFirstRule(), new MoveClosestToHomeRule());
+        return List.of(
+            new EmptyBaseOnSixRule(),
+            new CaptureFirstRule(true),
+            new MoveClosestToHomeRule());
     }
 }

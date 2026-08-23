@@ -1,21 +1,19 @@
 package com.ludot.model.player.rule;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
-import com.ludot.config.constant.BoardConstants;
-import com.ludot.model.board.ROBoard;
-import com.ludot.model.piece.Movable;
 import com.ludot.model.piece.Piece;
 import com.ludot.model.player.TurnContext;
 import com.ludot.model.player.action.AdvancePiece;
 import com.ludot.model.player.action.PlayerAction;
-import com.ludot.model.position.BoardPosition;
-import com.ludot.model.position.HomeStretch;
-import com.ludot.model.position.StandardPath;
+import com.ludot.model.player.strategy.AbstractPlayerStrategy;
 
 
 /**
- * Yellow: advance the on-board piece with the smallest remaining distance to its
- * own home. Ties resolve to the lowest piece index.
+ * Yellow: advance the on-board piece with the smallest direction-aware
+ * remaining distance to its own home. Blockade members are breaking-move
+ * candidates (T-5) AFTER single pieces. Ties resolve to the lowest piece index.
  */
 public class MoveClosestToHomeRule implements PriorityRule
 {
@@ -33,49 +31,46 @@ public class MoveClosestToHomeRule implements PriorityRule
 
     private Optional<Piece> bestPiece(TurnContext context)
     {
+        // Single pieces first, then blockade members (breaking moves).
+        Piece best = bestAmong(AbstractPlayerStrategy.nonBlockadedPieces(context.player(), context.board()),
+            context);
+        if (best == null)
+        {
+            best = bestAmong(blockadeMembers(context), context);
+        }
+        return Optional.ofNullable(best);
+    }
+
+    private Piece bestAmong(List<Piece> pieces, TurnContext context)
+    {
         Piece best = null;
         int bestDistance = Integer.MAX_VALUE;
-        for (Piece piece : context.player().pieces())
+        for (Piece piece : pieces)
         {
-            Optional<BoardPosition> from = context.board().positionOf(piece);
-            if (from.isEmpty())
+            if (AbstractPlayerStrategy.fullLegalDestination(context.board(), piece, context.roll()).isEmpty())
             {
                 continue;
             }
-            Optional<BoardPosition> destination = context.board().destinationAfter(from.get(), context.roll(), piece.colour);
-            if (destination.isEmpty() || blockedByOwnPiece(destination.get(), piece, context.board()))
-            {
-                continue;
-            }
-            int distance = remainingDistanceToHome(from.get(), piece.colour, context.board());
+            int distance = AbstractPlayerStrategy.remainingDistanceToHome(piece, context.board());
             if (distance < bestDistance)
             {
                 best = piece;
                 bestDistance = distance;
             }
         }
-        return Optional.ofNullable(best);
+        return best;
     }
 
-    private boolean blockedByOwnPiece(BoardPosition destination, Piece mover, ROBoard board)
+    private List<Piece> blockadeMembers(TurnContext context)
     {
-        Optional<Movable> occupant = board.occupantAt(destination);
-        return occupant.isPresent() && occupant.get() instanceof Piece piece && piece.colour == mover.colour;
-    }
-
-    private int remainingDistanceToHome(BoardPosition position, com.ludot.config.enums.Colour colour, ROBoard board)
-    {
-        if (position instanceof StandardPath path)
+        List<Piece> members = new ArrayList<>();
+        for (Piece piece : context.player().pieces())
         {
-            int approach = ((StandardPath) board.approachCellFor(colour)).cellIndex();
-            int toApproach = (approach - path.cellIndex() + BoardConstants.STANDARD_PATH_LENGTH)
-                % BoardConstants.STANDARD_PATH_LENGTH;
-            return toApproach + 6;
+            if (AbstractPlayerStrategy.isBlockadeMember(piece, context.board()))
+            {
+                members.add(piece);
+            }
         }
-        if (position instanceof HomeStretch stretch)
-        {
-            return BoardConstants.HOME_STRETCH_LENGTH - stretch.offset();
-        }
-        return 0;
+        return members;
     }
 }

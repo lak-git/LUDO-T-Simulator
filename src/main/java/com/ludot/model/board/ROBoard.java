@@ -2,6 +2,7 @@ package com.ludot.model.board;
 
 import java.util.Optional;
 import com.ludot.config.enums.Colour;
+import com.ludot.config.enums.Direction;
 import com.ludot.model.board.cell.MysteryCell;
 import com.ludot.model.piece.Movable;
 import com.ludot.model.piece.Piece;
@@ -27,10 +28,11 @@ public interface ROBoard
     boolean isAtHome(Piece piece);
 
     /**
-     * Pure clockwise geometry: the cell a piece of {@code colour} would land on after
-     * {@code steps} cells from {@code from}, ignoring board occupancy. Empty when the
-     * move is impossible (leaving base/home, or overshooting past Home).
-     * NOTE for M3: this method gains a Direction parameter in M3; keep it documented here.
+     * Pure geometry: the cell a piece of {@code colour} would land on after
+     * {@code steps} cells from {@code from} in {@code direction}, ignoring board
+     * occupancy. Empty when the move is impossible (leaving base/home, or
+     * overshooting past Home). The home stretch is one-way toward Home: the
+     * direction only applies on the standard path.
      */
-    Optional<BoardPosition> destinationAfter(BoardPosition from, int steps, Colour colour);
+    Optional<BoardPosition> destinationAfter(BoardPosition from, int steps, Direction direction, Colour colour);
 }

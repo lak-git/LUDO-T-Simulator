@@ -7,13 +7,15 @@ import com.ludot.model.piece.Piece;
 import com.ludot.model.player.TurnContext;
 import com.ludot.model.player.action.MoveFrombase;
 import com.ludot.model.player.action.PlayerAction;
+import com.ludot.model.player.strategy.AbstractPlayerStrategy;
 import com.ludot.model.position.BoardPosition;
 
 
 /**
- * Red: keep one piece on the standard path — exit base only when a six is rolled,
- * the base is non-empty, a piece is on the board, and NO own piece can capture an
- * opponent by moving exactly six cells (CaptureFirstRule would have caught it).
+ * Red: keep one piece on the standard path — exit base only when a six is
+ * rolled, the base is non-empty, a piece is on the board, and NO own piece can
+ * capture an opponent by moving exactly six cells (CaptureFirstRule would have
+ * caught it). Skipped when the X cell holds an opponent blockade.
  */
 public class SinglePieceOnBoardRule implements PriorityRule
 {
@@ -22,7 +24,8 @@ public class SinglePieceOnBoardRule implements PriorityRule
     {
         if (context.roll() != DiceConstants.VALUE_TO_LEAVE_BASE
             || basePiece(context).isEmpty()
-            || onBoardPieceCount(context) == 0)
+            || onBoardPieceCount(context) == 0
+            || AbstractPlayerStrategy.xHoldsOpponentBlockade(context.player().colour(), context.board()))
         {
             return false;
         }
@@ -39,13 +42,8 @@ public class SinglePieceOnBoardRule implements PriorityRule
     {
         for (Piece piece : context.player().pieces())
         {
-            Optional<BoardPosition> from = context.board().positionOf(piece);
-            if (from.isEmpty())
-            {
-                continue;
-            }
-            Optional<BoardPosition> destination =
-                context.board().destinationAfter(from.get(), DiceConstants.VALUE_TO_LEAVE_BASE, piece.colour);
+            Optional<BoardPosition> destination = AbstractPlayerStrategy.fullLegalDestination(
+                context.board(), piece, DiceConstants.VALUE_TO_LEAVE_BASE);
             if (destination.isEmpty())
             {
                 continue;
