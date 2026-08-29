@@ -42,8 +42,13 @@ public class SinglePieceOnBoardRule implements PriorityRule
     {
         for (Piece piece : context.player().pieces())
         {
+            byte steps = AbstractPlayerStrategy.adjustedSteps(piece, DiceConstants.VALUE_TO_LEAVE_BASE);
+            if (steps == 0)
+            {
+                continue;
+            }
             Optional<BoardPosition> destination = AbstractPlayerStrategy.fullLegalDestination(
-                context.board(), piece, DiceConstants.VALUE_TO_LEAVE_BASE);
+                context.board(), piece, steps);
             if (destination.isEmpty())
             {
                 continue;

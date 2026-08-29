@@ -74,28 +74,48 @@ public abstract class AbstractPlayerStrategy implements PlayerStrategy
 
         for (Piece piece : singles)
         {
-            if (fullLegalDestination(board, piece, context.roll()).isPresent())
+            byte steps = adjustedSteps(piece, context.roll());
+            if (steps == 0)
+            {
+                continue;
+            }
+            if (fullLegalDestination(board, piece, steps).isPresent())
             {
                 return new AdvancePiece(piece, context.roll());
             }
         }
         for (Piece piece : singles)
         {
-            if (partialDestination(board, piece, context.roll()).isPresent())
+            byte steps = adjustedSteps(piece, context.roll());
+            if (steps == 0)
+            {
+                continue;
+            }
+            if (partialDestination(board, piece, steps).isPresent())
             {
                 return new AdvancePiece(piece, context.roll());
             }
         }
         for (Piece piece : members)
         {
-            if (fullLegalDestination(board, piece, context.roll()).isPresent())
+            byte steps = adjustedSteps(piece, context.roll());
+            if (steps == 0)
+            {
+                continue;
+            }
+            if (fullLegalDestination(board, piece, steps).isPresent())
             {
                 return new AdvancePiece(piece, context.roll());
             }
         }
         for (Piece piece : members)
         {
-            if (partialDestination(board, piece, context.roll()).isPresent())
+            byte steps = adjustedSteps(piece, context.roll());
+            if (steps == 0)
+            {
+                continue;
+            }
+            if (partialDestination(board, piece, steps).isPresent())
             {
                 return new AdvancePiece(piece, context.roll());
             }
@@ -116,6 +136,20 @@ public abstract class AbstractPlayerStrategy implements PlayerStrategy
     }
 
     // ------------------------------------------------- shared movement helpers
+
+    /**
+     * M4: the piece's effect-adjusted roll for movement prediction; zero when
+     * the piece cannot move this turn (Briefing-restricted, or a sick roll
+     * halving to zero). adjustRoll is pure, so predicting is safe.
+     */
+    public static byte adjustedSteps(Piece piece, byte roll)
+    {
+        if (!piece.state().canMove())
+        {
+            return 0;
+        }
+        return piece.state().adjustRoll(roll);
+    }
 
     /** True when the piece sits inside a blockade (its positionOf cell holds one). */
     public static boolean isBlockadeMember(Piece piece, ROBoard board)

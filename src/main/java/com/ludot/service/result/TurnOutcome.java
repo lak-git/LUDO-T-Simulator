@@ -5,6 +5,7 @@ import java.util.Optional;
 import com.ludot.config.enums.CoinSide;
 import com.ludot.config.enums.Direction;
 import com.ludot.model.piece.Blockade;
+import com.ludot.model.piece.Piece;
 import com.ludot.model.player.action.PlayerAction;
 import com.ludot.model.position.BoardPosition;
 
@@ -36,6 +37,8 @@ public class TurnOutcome
     private final Blockade brokenBlockade;
     private final byte breakUnitsEach;
     private final boolean homeGateOpened;
+    private final Optional<TeleportOutcome> teleport;
+    private final List<Piece> briefingReleased;
 
 
     public TurnOutcome(PlayerAction action, ValidationResult validation, MoveOutcome move,
@@ -44,7 +47,8 @@ public class TurnOutcome
                        boolean forcedBreakApplied, Optional<Blockade> movedBlockade,
                        BoardPosition blockadeFrom, BoardPosition blockadeTo, byte blockadeUnits,
                        Direction blockadeDirection, List<MoveOutcome> breakMoves,
-                       Blockade brokenBlockade, byte breakUnitsEach, boolean homeGateOpened)
+                       Blockade brokenBlockade, byte breakUnitsEach, boolean homeGateOpened,
+                       Optional<TeleportOutcome> teleport, List<Piece> briefingReleased)
     {
         this.action = action;
         this.validation = validation;
@@ -64,6 +68,8 @@ public class TurnOutcome
         this.brokenBlockade = brokenBlockade;
         this.breakUnitsEach = breakUnitsEach;
         this.homeGateOpened = homeGateOpened;
+        this.teleport = teleport;
+        this.briefingReleased = List.copyOf(briefingReleased);
     }
 
     /** Null when nothing was decided/executed (forced break, no legal move, ignored roll). */
@@ -162,5 +168,17 @@ public class TurnOutcome
     public boolean homeGateOpened()
     {
         return homeGateOpened;
+    }
+
+    /** Present when the executed advance landed on the active mystery cell. */
+    public Optional<TeleportOutcome> teleport()
+    {
+        return teleport;
+    }
+
+    /** Briefing pieces released to base by a third consecutive three THIS turn. */
+    public List<Piece> briefingReleased()
+    {
+        return briefingReleased;
     }
 }

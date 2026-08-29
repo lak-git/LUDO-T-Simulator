@@ -4,10 +4,13 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import com.ludot.config.constant.BoardConstants;
 import com.ludot.config.constant.DiceConstants;
 import com.ludot.config.enums.Colour;
+import com.ludot.config.enums.Direction;
 import com.ludot.model.board.Board;
+import com.ludot.model.board.cell.MysteryCell;
 import com.ludot.model.piece.Blockade;
 import com.ludot.model.piece.Piece;
 import com.ludot.model.player.Player;
@@ -18,23 +21,28 @@ import com.ludot.model.player.action.PlayerAction;
 import com.ludot.model.position.Base;
 import com.ludot.model.position.BoardPosition;
 import com.ludot.model.position.Home;
+import com.ludot.service.MysteryCellService;
 import com.ludot.service.TurnResolutionService;
 import com.ludot.service.result.MoveOutcome;
+import com.ludot.service.result.TeleportOutcome;
 import com.ludot.service.result.TurnOutcome;
 import com.ludot.utils.random.Dice;
 import com.ludot.view.observer.BlockadeBrokenEvent;
 import com.ludot.view.observer.BlockadeCapturedEvent;
 import com.ludot.view.observer.BlockadeFormedEvent;
 import com.ludot.view.observer.BlockadeMovedEvent;
+import com.ludot.view.observer.BriefingEarlyReleaseEvent;
 import com.ludot.view.observer.CoinTossedEvent;
 import com.ludot.view.observer.DiceRolledEvent;
 import com.ludot.view.observer.GameEventPublisher;
 import com.ludot.view.observer.HomeGateOpenedEvent;
+import com.ludot.view.observer.MysteryCellSpawnedEvent;
 import com.ludot.view.observer.PieceAdvancedEvent;
 import com.ludot.view.observer.PieceBlockedEvent;
 import com.ludot.view.observer.PieceCapturedEvent;
 import com.ludot.view.observer.PieceMovedToStartEvent;
 import com.ludot.view.observer.PieceStatus;
+import com.ludot.view.observer.PieceTeleportedEvent;
 import com.ludot.view.observer.PlayerAnnouncedEvent;
 import com.ludot.view.observer.PlayerWonEvent;
 import com.ludot.view.observer.RollOffResultEvent;
@@ -48,18 +56,21 @@ public class GameEngine
     private final Player[] players;
     private final Dice dice;
     private final TurnResolutionService turnService;
+    private final MysteryCellService mysteryService;
     private final GameEventPublisher publisher;
     private final RoundTracker roundTracker;
     private final Map<Colour, Integer> consecutiveSixes;
 
 
     public GameEngine(Board board, Player[] players, Dice dice, TurnResolutionService turnService,
-                      GameEventPublisher publisher, RoundTracker roundTracker)
+                      MysteryCellService mysteryService, GameEventPublisher publisher,
+                      RoundTracker roundTracker)
     {
         this.board = board;
         this.players = players;
         this.dice = dice;
         this.turnService = turnService;
+        this.mysteryService = mysteryService;
         this.publisher = publisher;
         this.roundTracker = roundTracker;
         this.consecutiveSixes = new EnumMap<>(Colour.class);
@@ -88,15 +99,23 @@ public class GameEngine
                 }
             }
 
-            // f. End-of-round status for every non-finished player, then count the round.
+            roundTracker.roundCompleted();
+
+            // M4 (T-10): the mystery-cell clock ticks at the round boundary,
+            // after the round counter moved and before the round status.
+            Optional<MysteryCell> spawned = mysteryService.onRoundElapsed(board);
+            spawned.ifPresent(cell -> publisher.publish(
+                new MysteryCellSpawnedEvent(cell.position(), cell.roundsRemaining())));
+
+            // f. End-of-round status for every non-finished player.
             for (Player player : players)
             {
                 if (!isFinished(player))
                 {
-                    publisher.publish(new RoundStatusEvent(roundTracker.roundNumber() + 1, statusesOf(player)));
+                    publisher.publish(new RoundStatusEvent(roundTracker.roundNumber(), statusesOf(player),
+                        Optional.ofNullable(board.currentMysteryCell())));
                 }
             }
-            roundTracker.roundCompleted();
         }
     }
 
@@ -184,8 +203,17 @@ public class GameEngine
             }
             consecutiveSixes.put(colour, sixes);
 
+            // Snapshot the pieces' directions BEFORE the turn resolves: a
+            // teleport during the turn may flip or reset the mover's direction,
+            // and the movement event must report the direction the move used.
+            Map<Piece, Direction> directionsBeforeTurn = new java.util.HashMap<>();
+            for (Piece piece : player.pieces())
+            {
+                directionsBeforeTurn.put(piece, piece.direction());
+            }
+
             TurnOutcome outcome = turnService.resolveTurn(player, roll, board, players);
-            publishOutcomeEvents(colour, outcome);
+            publishOutcomeEvents(colour, outcome, directionsBeforeTurn);
 
             // Rule 4 sixes + T-2 capture bonuses keep the turn going.
             if (!outcome.bonusRoll())
@@ -195,9 +223,16 @@ public class GameEngine
         }
     }
 
-    private void publishOutcomeEvents(Colour colour, TurnOutcome outcome)
+    private void publishOutcomeEvents(Colour colour, TurnOutcome outcome,
+                                      Map<Piece, Direction> directionsBeforeTurn)
     {
         PlayerAction action = outcome.action();
+
+        // M4 (T-13): briefing releases happened at the START of the turn.
+        for (Piece released : outcome.briefingReleased())
+        {
+            publisher.publish(new BriefingEarlyReleaseEvent(colour, released));
+        }
 
         // T-7: the home gate opened on THIS turn (the buffer crossed the
         // threshold while validating): announce it before the move events.
@@ -251,12 +286,15 @@ public class GameEngine
         {
             Piece piece = advance.piece();
             MoveOutcome move = outcome.move();
+            // The direction the move actually used (a teleport may have flipped
+            // or reset the piece's stored direction during the turn).
+            Direction moveDirection = directionsBeforeTurn.getOrDefault(piece, piece.direction());
             if (outcome.validation().partialMoveAllowed().isPresent())
             {
                 // T-3 partial: the blocked event replaces the movement event
                 // (a capture at the partial target still publishes its own event).
-                BoardPosition attemptedTo = piece.direction() == null ? move.to()
-                    : board.destinationAfter(move.from(), advance.cells(), piece.direction(), piece.colour)
+                BoardPosition attemptedTo = moveDirection == null ? move.to()
+                    : board.destinationAfter(move.from(), advance.cells(), moveDirection, piece.colour)
                         .orElse(move.to());
                 publisher.publish(new PieceBlockedEvent(colour, piece, move.from(), attemptedTo,
                     outcome.validation().blockingPiece().orElse(null),
@@ -266,7 +304,7 @@ public class GameEngine
             else
             {
                 publisher.publish(new PieceAdvancedEvent(colour, piece, move.from(), move.to(),
-                    advance.cells(), piece.direction()));
+                    advance.cells(), moveDirection));
                 publishSingleCapture(colour, outcome);
             }
             publishBlockadeFormed(colour, outcome, move.to());
@@ -288,6 +326,29 @@ public class GameEngine
                     publisher.publish(new BlockadeCapturedEvent(colour, moveBlockade.blockade(),
                         captured.occupants().get(0).colour, captured, move.to(), capturedOnBoard, capturedOnBase));
                 }
+            }
+        }
+
+        // M4: mystery-cell teleports follow the movement events; a cancelled
+        // teleport (empty targets) prints nothing.
+        if (outcome.teleport().isPresent() && !outcome.teleport().get().targets().isEmpty())
+        {
+            TeleportOutcome teleport = outcome.teleport().get();
+            Piece piece = action instanceof AdvancePiece advance ? advance.piece() : null;
+            publisher.publish(new PieceTeleportedEvent(colour, piece,
+                teleport.targets(), teleport.finalPosition().orElse(null),
+                teleport.statusApplied(), teleport.directionFlipped(), teleport.triggeredReset(),
+                teleport.capturedVictim()));
+            if (piece != null && teleport.capturedVictim().isPresent())
+            {
+                Piece victim = teleport.capturedVictim().get();
+                BoardPosition at = teleport.finalPosition().orElseGet(
+                    () -> board.currentMysteryCell() != null ? board.currentMysteryCell().position() : null);
+                int capturedOnBoard = countOnBoard(victim.colour);
+                int capturedOnBase = BoardConstants.PIECES_PER_PLAYER - capturedOnBoard
+                    - countAtHome(victim.colour);
+                publisher.publish(new PieceCapturedEvent(colour, piece, victim.colour, victim, at,
+                    capturedOnBoard, capturedOnBase));
             }
         }
 

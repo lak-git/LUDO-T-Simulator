@@ -85,13 +85,25 @@ public class LudoMoveValidator implements MoveValidator
     private ValidationResult validateAdvance(AdvancePiece advance, ROBoard board, byte roll, boolean homeGateOpen)
     {
         Piece piece = advance.piece();
+        // M4: an effect that forbids movement (Briefing) makes any advance invalid.
+        if (!piece.state().canMove())
+        {
+            return new ValidationResult(false, Optional.empty(), Optional.empty());
+        }
+        // M4: the state effect adjusts the roll (sick halves, energized doubles);
+        // an adjusted value of zero means the piece cannot move this turn.
+        byte effective = piece.state().adjustRoll(roll);
+        if (effective == 0)
+        {
+            return new ValidationResult(false, Optional.empty(), Optional.empty());
+        }
         Optional<BoardPosition> from = board.positionOf(piece);
         if (from.isEmpty())
         {
             // Not on the board (still in base or already home): cannot advance.
             return new ValidationResult(false, Optional.empty(), Optional.empty());
         }
-        return resolveAdvance(piece, from.get(), roll, board, homeGateOpen);
+        return resolveAdvance(piece, from.get(), effective, board, homeGateOpen);
     }
 
     /**
@@ -206,6 +218,12 @@ public class LudoMoveValidator implements MoveValidator
     {
         Blockade blockade = moveBlockade.blockade();
         if (blockade.size() < BlockadeConstants.MIN_BLOCKADE_SIZE)
+        {
+            return new ValidationResult(false, Optional.empty(), Optional.empty());
+        }
+        // M4: a blockade with any movement-restricted occupant (Briefing) cannot move.
+        // The roll is NOT adjusted for blockade moves (effects never alter block moves).
+        if (blockade.occupants().stream().anyMatch(p -> !p.state().canMove()))
         {
             return new ValidationResult(false, Optional.empty(), Optional.empty());
         }

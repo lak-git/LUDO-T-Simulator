@@ -72,8 +72,13 @@ public class CaptureFirstRule implements PriorityRule
             {
                 continue;
             }
+            byte steps = AbstractPlayerStrategy.adjustedSteps(piece, context.roll());
+            if (steps == 0)
+            {
+                continue;
+            }
             Optional<BoardPosition> destination =
-                AbstractPlayerStrategy.fullLegalDestination(context.board(), piece, context.roll());
+                AbstractPlayerStrategy.fullLegalDestination(context.board(), piece, steps);
             if (destination.isEmpty())
             {
                 continue;

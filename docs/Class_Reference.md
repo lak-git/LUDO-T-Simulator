@@ -94,7 +94,7 @@ Legend: 🔷 interface · 🔶 abstract class · ⬛ concrete class · 🔸 enum
   - ⬛ `SinglePieceOnBoardRule` (Red's one-active-piece constraint)
   - ⬛ `PreferBlockFormationRule`, `EmptyBaseOnSixRule` (Green)
   - ⬛ `MoveClosestToHomeRule` (Yellow)
-  - ⬛ `CyclicPieceSelectionRule`, `SeekOrAvoidMysteryCellRule` (Blue)
+  - ⬛ `CyclicPieceSelectionRule` (Blue; the mystery-cell preference is folded into this rule — `SeekOrAvoidMysteryCellRule` was deleted in M4)
 
 - 🔷 **PlayerAction** (sealed) — permits:
   - 📦 `MoveFromBase(Piece piece)`
@@ -212,3 +212,16 @@ Verified against the M1 (implemented) code, which is authoritative where it disa
 - **Naming** — M1 (implemented): `Path`→`StandardPath`; `MysteryCell.location`→`position`; `MoveFromBase`→`MoveFrombase`; `afterTurnElapsed()`→`afterTurnsElapsed()`; `MoveValidator.validate`→`validateMove`; `ValidationResult.result`→`legal`. *Minor renames applied during implementation.*
 - ⬛ **Piece / Blockade** — M1 (implemented): both are `final` classes. *Java requires sealed-interface permittees to be final, sealed, or non-sealed.*
 - 🔷 **GameEvent** — M1 (implemented): currently an empty interface; the sealed event hierarchy lands in M2/M4. *`ConsoleGameView` is not implemented yet either (M2).*
+
+## M4 deviations
+
+Verified against the M4 (implemented) code:
+
+- 🔷 **EffectState** — M4: gained `default void observeRoll(byte roll)` (a per-owner-roll observation hook called once per turn by the turn service); `adjustRoll(byte)` is documented and enforced as PURE (roll in, adjusted roll out) because both the validator (real movement) and the strategies (move prediction) call it. Briefing's triple-3 early-release logic moved from `adjustRoll` to `observeRoll`.
+- ⬛ **SeekOrAvoidMysteryCellRule** — M4: DELETED; the blue mystery-cell preference folds into `CyclicPieceSelectionRule` (the preference ranks the cyclic candidate's move, and only the cyclic rule holds that state).
+- ⬛ **TeleportOutcome** — M4: extended to `targets` (ordered `List<Teleportation>`, empty = cancelled teleport), `finalPosition` (`Optional`, empty for BASE/cancelled), `statusApplied`, `directionFlipped`, `triggeredReset`, `capturedVictim`. The old `destination`/`statusApplied`/`triggeredReset` triple was replaced wholesale (only the M2 stub referenced it).
+- ⬛ **RoundTracker** — M4: `mysteryCellClockStarted` deleted; the mystery-cell spawn clock state (clockStarted, roundsSinceClockStart, lastSpawn) is owned entirely by `LudoMysteryCellService`.
+- ⬛ **TurnOutcome** — M4: extended with `teleport` (`Optional<TeleportOutcome>`) and `briefingReleased` (`List<Piece>`); both construction sites in `LudoTurnResolutionService` pass them (empty for forced breaks).
+- 📦 **MysteryCellConstants** — M4: javadoc corrected; offsets are COUNTERCLOCKWISE from the yellow approach cell (46) — Alpha = 37, Beta = 19, Gamma = 0. A static `destination(byte offset)` helper computes the cell. Raw offset values (9/27/46) unchanged.
+- 🔷 **MysteryCellService** — M4: `onRoundElapsed(Board)` returns `Optional<MysteryCell>` (the newly spawned cell when a spawn happened that round, else empty) instead of `void`.
+- ⬛ **GameEngine** — M4: gained a `MysteryCellService` dependency (App wires it); the round boundary order is now roundCompleted → onRoundElapsed (spawn event) → RoundStatusEvents, and the engine snapshots piece directions before each turn so movement events report the direction the move actually used (a teleport may flip or reset the mover's direction mid-turn).

@@ -38,8 +38,13 @@ public class PreferBlockFormationRule implements PriorityRule
         List<Piece> singles = AbstractPlayerStrategy.nonBlockadedPieces(context.player(), board);
         for (Piece piece : singles)
         {
+            byte steps = AbstractPlayerStrategy.adjustedSteps(piece, context.roll());
+            if (steps == 0)
+            {
+                continue;
+            }
             Optional<BoardPosition> destination =
-                AbstractPlayerStrategy.fullLegalDestination(board, piece, context.roll());
+                AbstractPlayerStrategy.fullLegalDestination(board, piece, steps);
             if (destination.isEmpty())
             {
                 continue;

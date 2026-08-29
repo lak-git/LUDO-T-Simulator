@@ -6,6 +6,11 @@ import java.util.List;
 import com.ludot.config.enums.CoinSide;
 import com.ludot.config.enums.Colour;
 import com.ludot.config.enums.Direction;
+import com.ludot.config.enums.Teleportation;
+import com.ludot.model.effect.Briefing;
+import com.ludot.model.effect.EffectState;
+import com.ludot.model.effect.Energized;
+import com.ludot.model.effect.Sick;
 import com.ludot.model.piece.Blockade;
 import com.ludot.model.piece.Piece;
 import com.ludot.model.position.Base;
@@ -17,16 +22,19 @@ import com.ludot.view.observer.BlockadeBrokenEvent;
 import com.ludot.view.observer.BlockadeCapturedEvent;
 import com.ludot.view.observer.BlockadeFormedEvent;
 import com.ludot.view.observer.BlockadeMovedEvent;
+import com.ludot.view.observer.BriefingEarlyReleaseEvent;
 import com.ludot.view.observer.CoinTossedEvent;
 import com.ludot.view.observer.DiceRolledEvent;
 import com.ludot.view.observer.GameEvent;
 import com.ludot.view.observer.GameEventListener;
 import com.ludot.view.observer.HomeGateOpenedEvent;
+import com.ludot.view.observer.MysteryCellSpawnedEvent;
 import com.ludot.view.observer.PieceAdvancedEvent;
 import com.ludot.view.observer.PieceBlockedEvent;
 import com.ludot.view.observer.PieceCapturedEvent;
 import com.ludot.view.observer.PieceMovedToStartEvent;
 import com.ludot.view.observer.PieceStatus;
+import com.ludot.view.observer.PieceTeleportedEvent;
 import com.ludot.view.observer.PlayerAnnouncedEvent;
 import com.ludot.view.observer.PlayerWonEvent;
 import com.ludot.view.observer.RollOffResultEvent;
@@ -187,6 +195,62 @@ public class ConsoleGameView implements GameEventListener
             case HomeGateOpenedEvent e ->
                 out.printf("The home gate opens for the %s player: no opponent pieces remain to capture.%n",
                     colourName(e.colour()));
+            case MysteryCellSpawnedEvent e ->
+                out.printf("A mystery cell has spawned in location %s and will be at this location "
+                        + "for the next four rounds.%n",
+                    positionText(e.location()));
+            case PieceTeleportedEvent e ->
+            {
+                String location = e.triggeredReset() || e.finalPosition() == null
+                    ? "Base" : positionText(e.finalPosition());
+                out.printf("%s player lands on a mystery cell and is teleported to %s.%n",
+                    colourName(e.colour()), location);
+                for (int i = 0; i < e.targets().size(); i++)
+                {
+                    Teleportation target = e.targets().get(i);
+                    out.printf("%s piece %s teleported to %s.%n",
+                        colourName(e.colour()), pieceName(e.piece()), targetName(target));
+                    // [GAMMA, BETA]: the Beta hop prints the special line instead.
+                    if (target == Teleportation.GAMMA
+                        && i + 1 < e.targets().size()
+                        && e.targets().get(i + 1) == Teleportation.BETA)
+                    {
+                        out.printf("The %s piece %s is moving in a counterclockwise direction. "
+                                + "Teleporting to Beta from Gamma.%n",
+                            colourName(e.colour()), pieceName(e.piece()));
+                        i++;
+                    }
+                }
+                if (e.statusApplied().isPresent())
+                {
+                    EffectState effect = e.statusApplied().get();
+                    if (effect instanceof Energized)
+                    {
+                        out.printf("%s piece %s feels energized, and movement speed doubles.%n",
+                            colourName(e.colour()), pieceName(e.piece()));
+                    }
+                    else if (effect instanceof Sick)
+                    {
+                        out.printf("%s piece %s feels sick, and movement speed halves.%n",
+                            colourName(e.colour()), pieceName(e.piece()));
+                    }
+                    else if (effect instanceof Briefing)
+                    {
+                        out.printf("%s piece %s attends briefing and cannot move for four rounds.%n",
+                            colourName(e.colour()), pieceName(e.piece()));
+                    }
+                }
+                if (e.directionFlipped())
+                {
+                    out.printf("The %s piece %s, which was moving clockwise, "
+                            + "has changed to moving counterclockwise.%n",
+                        colourName(e.colour()), pieceName(e.piece()));
+                }
+            }
+            case BriefingEarlyReleaseEvent e ->
+                out.printf("%s piece %s is movement-restricted and has rolled three consecutively. "
+                        + "Teleporting piece %s to base.%n",
+                    colourName(e.colour()), pieceName(e.piece()), pieceName(e.piece()));
             case RoundStatusEvent e ->
             {
                 // One event per player: the colour is carried by the statuses themselves.
@@ -196,6 +260,11 @@ public class ConsoleGameView implements GameEventListener
                 for (PieceStatus status : e.statuses())
                 {
                     out.printf("Piece %s -> %s.%n", pieceName(status.piece()), positionText(status.location()));
+                }
+                if (e.mysteryCell().isPresent())
+                {
+                    out.printf("The mystery cell is at %s and will be at that location for the next %d values.%n",
+                        positionText(e.mysteryCell().get().position()), e.mysteryCell().get().roundsRemaining());
                 }
             }
             case PlayerWonEvent e ->
@@ -247,5 +316,16 @@ public class ConsoleGameView implements GameEventListener
     private String directionName(Direction direction)
     {
         return direction.name().toLowerCase();
+    }
+
+    /** Alpha, Beta, Gamma, Base, Approach, X — the T-11 teleport target display names. */
+    private String targetName(Teleportation target)
+    {
+        if (target == Teleportation.X)
+        {
+            return "X";
+        }
+        String name = target.name();
+        return name.charAt(0) + name.substring(1).toLowerCase();
     }
 }

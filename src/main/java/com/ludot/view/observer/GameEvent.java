@@ -6,6 +6,7 @@ public sealed interface GameEvent permits
     PieceMovedToStartEvent, PieceAdvancedEvent, PieceBlockedEvent, PieceCapturedEvent,
     CoinTossedEvent, BlockadeFormedEvent, BlockadeMovedEvent, BlockadeCapturedEvent, BlockadeBrokenEvent,
     HomeGateOpenedEvent,
+    MysteryCellSpawnedEvent, PieceTeleportedEvent, BriefingEarlyReleaseEvent,
     RoundStatusEvent, PlayerWonEvent
 {
 }

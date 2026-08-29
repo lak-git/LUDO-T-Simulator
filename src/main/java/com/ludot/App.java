@@ -16,7 +16,9 @@ import com.ludot.model.player.strategy.YellowStrategy;
 import com.ludot.service.LudoBlockadeService;
 import com.ludot.service.LudoMoveExecutor;
 import com.ludot.service.LudoMoveValidator;
+import com.ludot.service.LudoMysteryCellService;
 import com.ludot.service.LudoTurnResolutionService;
+import com.ludot.service.MysteryCellService;
 import com.ludot.utils.random.Coin;
 import com.ludot.utils.random.DefaultRNG;
 import com.ludot.utils.random.Dice;
@@ -47,14 +49,16 @@ public class App
         LudoMoveValidator validator = new LudoMoveValidator();
         LudoMoveExecutor executor = new LudoMoveExecutor();
         LudoBlockadeService blockadeService = new LudoBlockadeService(validator, executor);
+        MysteryCellService mysteryService = new LudoMysteryCellService(rng);
         LudoTurnResolutionService turnService = new LudoTurnResolutionService(validator, executor,
-            blockadeService, coin);
+            blockadeService, mysteryService, coin);
 
         GameEventPublisher publisher = new SimpleGameEventPublisher();
         publisher.subscribe(new ConsoleGameView(System.out));
 
         RoundTracker roundTracker = new RoundTracker();
-        GameEngine engine = new GameEngine(board, players, dice, turnService, publisher, roundTracker);
+        GameEngine engine = new GameEngine(board, players, dice, turnService, mysteryService,
+            publisher, roundTracker);
         engine.run();
     }
 

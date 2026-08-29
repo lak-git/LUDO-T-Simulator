@@ -47,7 +47,9 @@ public class MoveClosestToHomeRule implements PriorityRule
         int bestDistance = Integer.MAX_VALUE;
         for (Piece piece : pieces)
         {
-            if (AbstractPlayerStrategy.fullLegalDestination(context.board(), piece, context.roll()).isEmpty())
+            byte steps = AbstractPlayerStrategy.adjustedSteps(piece, context.roll());
+            if (steps == 0
+                || AbstractPlayerStrategy.fullLegalDestination(context.board(), piece, steps).isEmpty())
             {
                 continue;
             }
