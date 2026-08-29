@@ -150,4 +150,36 @@ public class AbstractPlayerStrategyTest
         PlayerAction action = player.decide(new TurnContext((byte) 2, player, board));
         assertEquals(new AdvancePiece(pieces.get(0), (byte) 2), action);
     }
+
+    @Test
+    public void fallbackSkipsABriefingPiece()
+    {
+        FourPlayerBoard board = new FourPlayerBoard();
+        List<Piece> pieces = redPieces();
+        // R1 is briefed (cannot move); R2 has a legal advance.
+        pieces.get(0).applyEffect(new com.ludot.model.effect.Briefing());
+        board.place(pieces.get(0), new StandardPath((byte) 10));
+        board.place(pieces.get(1), new StandardPath((byte) 30));
+
+        Player player = new AIPlayer(Colour.RED, pieces, new FallbackOnlyStrategy());
+
+        PlayerAction action = player.decide(new TurnContext((byte) 2, player, board));
+        assertEquals(new AdvancePiece(pieces.get(1), (byte) 2), action);
+    }
+
+    @Test
+    public void fallbackSkipsAPieceWhoseAdjustedRollIsZero()
+    {
+        FourPlayerBoard board = new FourPlayerBoard();
+        List<Piece> pieces = redPieces();
+        // R1 is sick: roll 1 -> 0 cells (unmovable); R2 has a legal advance.
+        pieces.get(0).applyEffect(new com.ludot.model.effect.Sick());
+        board.place(pieces.get(0), new StandardPath((byte) 10));
+        board.place(pieces.get(1), new StandardPath((byte) 30));
+
+        Player player = new AIPlayer(Colour.RED, pieces, new FallbackOnlyStrategy());
+
+        PlayerAction action = player.decide(new TurnContext((byte) 1, player, board));
+        assertEquals(new AdvancePiece(pieces.get(1), (byte) 1), action);
+    }
 }

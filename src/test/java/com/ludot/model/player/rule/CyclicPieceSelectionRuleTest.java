@@ -121,4 +121,84 @@ public class CyclicPieceSelectionRuleTest
         // B1 (10 -> 13) lands exactly on the blockade: skipped; B2 (40 -> 43) moves.
         assertEquals(new AdvancePiece(pieces.get(1), (byte) 3), action);
     }
+
+    // ------------------------------------------------- M4: mystery preference
+
+    @Test
+    public void counterclockwiseCandidatePrefersTheMysteryLandingMove()
+    {
+        FourPlayerBoard board = new FourPlayerBoard();
+        List<Piece> pieces = bluePieces();
+        pieces.forEach(piece -> piece.changeDirection(Direction.COUNTERCLOCKWISE));
+        // Mystery cell at 13: B1 (10 CCW, roll 3 -> 7) misses it; B2 (16 CCW,
+        // roll 3 -> 13) lands on it -> B2 is preferred over the earlier B1.
+        board.updateMysteryCell(new com.ludot.model.board.cell.MysteryCell(
+            new StandardPath((byte) 13), (byte) 4));
+        board.place(pieces.get(0), new StandardPath((byte) 10));
+        board.place(pieces.get(1), new StandardPath((byte) 16));
+
+        Player player = new AIPlayer(Colour.BLUE, pieces, new BlueStrategy());
+        CyclicPieceSelectionRule rule = new CyclicPieceSelectionRule();
+
+        PlayerAction action = rule.apply(new TurnContext((byte) 3, player, board));
+
+        assertEquals(new AdvancePiece(pieces.get(1), (byte) 3), action);
+    }
+
+    @Test
+    public void clockwiseCandidatePrefersAvoidingTheMysteryLandingMove()
+    {
+        FourPlayerBoard board = new FourPlayerBoard();
+        List<Piece> pieces = bluePieces();
+        // Mystery cell at 13: B1 (10 CW, roll 3 -> 13) lands on it; B2 (24 CW,
+        // roll 3 -> 27) avoids it -> B2 is preferred over the earlier B1.
+        board.updateMysteryCell(new com.ludot.model.board.cell.MysteryCell(
+            new StandardPath((byte) 13), (byte) 4));
+        board.place(pieces.get(0), new StandardPath((byte) 10));
+        board.place(pieces.get(1), new StandardPath((byte) 24));
+
+        Player player = new AIPlayer(Colour.BLUE, pieces, new BlueStrategy());
+        CyclicPieceSelectionRule rule = new CyclicPieceSelectionRule();
+
+        PlayerAction action = rule.apply(new TurnContext((byte) 3, player, board));
+
+        assertEquals(new AdvancePiece(pieces.get(1), (byte) 3), action);
+    }
+
+    @Test
+    public void clockwisePieceMovesAnywayWhenEveryLegalMoveLandsOnTheMysteryCell()
+    {
+        FourPlayerBoard board = new FourPlayerBoard();
+        List<Piece> pieces = bluePieces();
+        // B1 (10 CW, roll 3 -> 13) is the ONLY movable piece and lands on the
+        // mystery cell: the preference is a ranking, never a reason to refuse.
+        board.updateMysteryCell(new com.ludot.model.board.cell.MysteryCell(
+            new StandardPath((byte) 13), (byte) 4));
+        board.place(pieces.get(0), new StandardPath((byte) 10));
+
+        Player player = new AIPlayer(Colour.BLUE, pieces, new BlueStrategy());
+        CyclicPieceSelectionRule rule = new CyclicPieceSelectionRule();
+
+        PlayerAction action = rule.apply(new TurnContext((byte) 3, player, board));
+
+        assertEquals(new AdvancePiece(pieces.get(0), (byte) 3), action);
+    }
+
+    @Test
+    public void briefedCandidateIsSkippedInFavourOfTheNextCyclicPiece()
+    {
+        FourPlayerBoard board = new FourPlayerBoard();
+        List<Piece> pieces = bluePieces();
+        // B1 briefed (cannot move); the scan falls through to B2 (30 -> 33).
+        pieces.get(0).applyEffect(new com.ludot.model.effect.Briefing());
+        board.place(pieces.get(0), new StandardPath((byte) 10));
+        board.place(pieces.get(1), new StandardPath((byte) 30));
+
+        Player player = new AIPlayer(Colour.BLUE, pieces, new BlueStrategy());
+        CyclicPieceSelectionRule rule = new CyclicPieceSelectionRule();
+
+        PlayerAction action = rule.apply(new TurnContext((byte) 3, player, board));
+
+        assertEquals(new AdvancePiece(pieces.get(1), (byte) 3), action);
+    }
 }

@@ -146,6 +146,26 @@ public class LudoTurnResolutionServiceTest
         }
     }
 
+    private static final class FakeMysteryCellService implements MysteryCellService
+    {
+        @Override
+        public Optional<com.ludot.model.board.cell.MysteryCell> onRoundElapsed(
+            com.ludot.model.board.Board board)
+        {
+            return Optional.empty();
+        }
+
+        @Override
+        public com.ludot.service.result.TeleportOutcome resolveLanding(Piece piece,
+                                                                       com.ludot.model.board.Board board)
+        {
+            return new com.ludot.service.result.TeleportOutcome(List.of(), Optional.empty(),
+                Optional.empty(), false, false, Optional.empty());
+        }
+    }
+
+    private static final MysteryCellService MYSTERY = new FakeMysteryCellService();
+
     private static final class FakeCoin extends Coin
     {
         private final CoinSide side;
@@ -183,7 +203,7 @@ public class LudoTurnResolutionServiceTest
         FakeValidator validator = new FakeValidator(validation);
         FakeExecutor executor = new FakeExecutor(move);
         LudoTurnResolutionService service = new LudoTurnResolutionService(validator, executor,
-            new FakeBlockadeService(null), new FakeCoin(CoinSide.HEADS));
+            new FakeBlockadeService(null), MYSTERY, new FakeCoin(CoinSide.HEADS));
 
         Player player = new FakePlayer(action);
         TurnOutcome outcome = service.resolveTurn(player, (byte) 3, board, new Player[] { player });
@@ -206,7 +226,7 @@ public class LudoTurnResolutionServiceTest
         FakeValidator validator = new FakeValidator(legal());
         FakeExecutor executor = new FakeExecutor(null);
         LudoTurnResolutionService service = new LudoTurnResolutionService(validator, executor,
-            new FakeBlockadeService(null), new FakeCoin(CoinSide.HEADS));
+            new FakeBlockadeService(null), MYSTERY, new FakeCoin(CoinSide.HEADS));
 
         Player player = new FakePlayer(new NoLegalMove());
         TurnOutcome outcome = service.resolveTurn(player, (byte) 2, board, new Player[] { player });
@@ -226,7 +246,7 @@ public class LudoTurnResolutionServiceTest
         FakeValidator validator = new FakeValidator(illegal);
         FakeExecutor executor = new FakeExecutor(null);
         LudoTurnResolutionService service = new LudoTurnResolutionService(validator, executor,
-            new FakeBlockadeService(null), new FakeCoin(CoinSide.HEADS));
+            new FakeBlockadeService(null), MYSTERY, new FakeCoin(CoinSide.HEADS));
 
         Piece piece = new Piece(Colour.RED, (byte) 1);
         Player player = new FakePlayer(new AdvancePiece(piece, (byte) 3));
@@ -246,7 +266,7 @@ public class LudoTurnResolutionServiceTest
         FakeExecutor executor = new FakeExecutor(
             new MoveOutcome(null, new StandardPath((byte) 26), Optional.empty(), Optional.empty()));
         LudoTurnResolutionService service = new LudoTurnResolutionService(validator, executor,
-            new FakeBlockadeService(null), new FakeCoin(CoinSide.HEADS));
+            new FakeBlockadeService(null), MYSTERY, new FakeCoin(CoinSide.HEADS));
 
         Player player = new FakePlayer(new MoveFrombase(piece));
         TurnOutcome outcome = service.resolveTurn(player, (byte) 6, board, new Player[] { player });
@@ -264,7 +284,7 @@ public class LudoTurnResolutionServiceTest
         FakeExecutor executor = new FakeExecutor(
             new MoveOutcome(null, new StandardPath((byte) 26), Optional.empty(), Optional.empty()));
         LudoTurnResolutionService service = new LudoTurnResolutionService(validator, executor,
-            new FakeBlockadeService(null), new FakeCoin(CoinSide.HEADS));
+            new FakeBlockadeService(null), MYSTERY, new FakeCoin(CoinSide.HEADS));
 
         Player player = new FakePlayer(action);
         TurnOutcome outcome = service.resolveTurn(player, (byte) 6, board, new Player[] { player });
@@ -282,7 +302,7 @@ public class LudoTurnResolutionServiceTest
         FakeExecutor executor = new FakeExecutor(
             new MoveOutcome(null, new StandardPath((byte) 26), Optional.empty(), Optional.empty()));
         LudoTurnResolutionService service = new LudoTurnResolutionService(validator, executor,
-            new FakeBlockadeService(null), new FakeCoin(CoinSide.TAILS));
+            new FakeBlockadeService(null), MYSTERY, new FakeCoin(CoinSide.TAILS));
 
         Player player = new FakePlayer(new MoveFrombase(piece));
         TurnOutcome outcome = service.resolveTurn(player, (byte) 6, board, new Player[] { player });
@@ -300,7 +320,7 @@ public class LudoTurnResolutionServiceTest
         FakeValidator validator = new FakeValidator(legal());
         FakeExecutor executor = new FakeExecutor(capture);
         LudoTurnResolutionService service = new LudoTurnResolutionService(validator, executor,
-            new FakeBlockadeService(null), new FakeCoin(CoinSide.HEADS));
+            new FakeBlockadeService(null), MYSTERY, new FakeCoin(CoinSide.HEADS));
 
         Piece piece = new Piece(Colour.RED, (byte) 1);
         Player player = new FakePlayer(new AdvancePiece(piece, (byte) 3));
@@ -321,7 +341,7 @@ public class LudoTurnResolutionServiceTest
         FakeValidator validator = new FakeValidator(legal());
         FakeBlockadeService blockadeService = new FakeBlockadeService(capture);
         LudoTurnResolutionService service = new LudoTurnResolutionService(validator,
-            new FakeExecutor(null), blockadeService, new FakeCoin(CoinSide.HEADS));
+            new FakeExecutor(null), blockadeService, MYSTERY, new FakeCoin(CoinSide.HEADS));
 
         Player player = new FakePlayer(new MoveBlockade(blockade, (byte) 4));
         TurnOutcome outcome = service.resolveTurn(player, (byte) 4, board, new Player[] { player });
@@ -363,7 +383,7 @@ public class LudoTurnResolutionServiceTest
     private LudoTurnResolutionService serviceWith(FakeValidator validator)
     {
         return new LudoTurnResolutionService(validator, new FakeExecutor(null),
-            new FakeBlockadeService(null), new FakeCoin(CoinSide.HEADS));
+            new FakeBlockadeService(null), MYSTERY, new FakeCoin(CoinSide.HEADS));
     }
 
     @Test
@@ -456,7 +476,7 @@ public class LudoTurnResolutionServiceTest
         LudoTurnResolutionService service = new LudoTurnResolutionService(
             new LudoMoveValidator(), new LudoMoveExecutor(),
             new LudoBlockadeService(new LudoMoveValidator(), new LudoMoveExecutor()),
-            new FakeCoin(CoinSide.HEADS));
+            MYSTERY, new FakeCoin(CoinSide.HEADS));
 
         TurnOutcome outcome = service.resolveForcedBreak(new FakePlayer(new NoLegalMove(), List.of(first, second)),
             board);
@@ -476,12 +496,138 @@ public class LudoTurnResolutionServiceTest
         LudoTurnResolutionService service = new LudoTurnResolutionService(
             new LudoMoveValidator(), new LudoMoveExecutor(),
             new LudoBlockadeService(new LudoMoveValidator(), new LudoMoveExecutor()),
-            new FakeCoin(CoinSide.HEADS));
+            MYSTERY, new FakeCoin(CoinSide.HEADS));
 
         TurnOutcome outcome = service.resolveForcedBreak(new FakePlayer(new NoLegalMove(), List.of(piece)),
             board);
 
         assertFalse(outcome.forcedBreakApplied());
         assertTrue(outcome.breakMoves().isEmpty());
+    }
+
+    // ----------------------------------------------------- M4: briefing (T-13)
+
+    /** Real-services helper: real validator, executor, blockade and mystery services. */
+    private static LudoTurnResolutionService realService(com.ludot.service.MysteryCellService mystery)
+    {
+        return new LudoTurnResolutionService(new LudoMoveValidator(), new LudoMoveExecutor(),
+            new LudoBlockadeService(new LudoMoveValidator(), new LudoMoveExecutor()), mystery,
+            new FakeCoin(CoinSide.HEADS));
+    }
+
+    @Test
+    public void briefingTripleThreeReleasesThePieceToBase()
+    {
+        Piece r1 = new Piece(Colour.RED, (byte) 1);
+        r1.changeDirection(Direction.CLOCKWISE);
+        r1.applyEffect(new com.ludot.model.effect.Briefing());
+        board.place(r1, new StandardPath((byte) 10));
+        FakePlayer red = new FakePlayer(Colour.RED, new NoLegalMove(), List.of(r1));
+        LudoTurnResolutionService service = serviceWith(new FakeValidator(legal()));
+
+        service.resolveTurn(red, (byte) 3, board, new Player[] { red });
+        service.resolveTurn(red, (byte) 3, board, new Player[] { red });
+        assertTrue(service.resolveTurn(red, (byte) 3, board, new Player[] { red })
+            .briefingReleased().contains(r1));
+
+        // The piece is fully reset and off the board.
+        assertTrue(board.positionOf(r1).isEmpty());
+        assertTrue(r1.state() instanceof com.ludot.model.effect.Normal);
+        assertNull(r1.direction());
+    }
+
+    @Test
+    public void nonThreeRollResetsTheBriefingCounter()
+    {
+        Piece r1 = new Piece(Colour.RED, (byte) 1);
+        r1.changeDirection(Direction.CLOCKWISE);
+        r1.applyEffect(new com.ludot.model.effect.Briefing());
+        board.place(r1, new StandardPath((byte) 10));
+        FakePlayer red = new FakePlayer(Colour.RED, new NoLegalMove(), List.of(r1));
+        LudoTurnResolutionService service = serviceWith(new FakeValidator(legal()));
+
+        // 3, 3, then a 4 resets the counter; the last roll of the four-turn
+        // window (3) can only reach a count of 2: never released early. The
+        // briefing then expires normally.
+        service.resolveTurn(red, (byte) 3, board, new Player[] { red });
+        service.resolveTurn(red, (byte) 3, board, new Player[] { red });
+        assertTrue(service.resolveTurn(red, (byte) 4, board, new Player[] { red })
+            .briefingReleased().isEmpty());
+        assertTrue(board.positionOf(r1).isPresent());
+
+        assertTrue(service.resolveTurn(red, (byte) 3, board, new Player[] { red })
+            .briefingReleased().isEmpty());
+        // The piece never left the board; the briefing expired via the ordinary
+        // four-turn countdown, not via an early release.
+        assertTrue(board.positionOf(r1).isPresent());
+        assertTrue(r1.state() instanceof com.ludot.model.effect.Normal);
+    }
+
+    @Test
+    public void effectCountdownTicksAtEndOfOwnerTurnExceptTheEffectRecipient()
+    {
+        // Real pipeline: R1 lands on the mystery cell at 13 and teleports to
+        // BETA (seed 6 -> briefing). R2 carries an Energized that must tick.
+        Piece r1 = new Piece(Colour.RED, (byte) 1);
+        r1.changeDirection(Direction.CLOCKWISE);
+        Piece r2 = new Piece(Colour.RED, (byte) 2);
+        r2.changeDirection(Direction.CLOCKWISE);
+        r2.applyEffect(new com.ludot.model.effect.Energized());
+        board.place(r1, new StandardPath((byte) 10));
+        board.place(r2, new StandardPath((byte) 30));
+        board.updateMysteryCell(new com.ludot.model.board.cell.MysteryCell(
+            new StandardPath((byte) 13), (byte) 4));
+
+        FakePlayer red = new FakePlayer(Colour.RED, new AdvancePiece(r1, (byte) 3), List.of(r1, r2));
+        LudoTurnResolutionService service = realService(
+            new LudoMysteryCellService(new com.ludot.utils.random.DefaultRNG(6L)));
+
+        // Turn 1: R1 lands on the mystery cell -> teleports to Beta with a
+        // briefing that must NOT tick this turn (stays at 4). R2's Energized
+        // ticks to 3.
+        TurnOutcome first = service.resolveTurn(red, (byte) 3, board, new Player[] { red });
+        assertTrue(first.teleport().isPresent());
+        assertTrue(first.teleport().get().statusApplied().isPresent());
+        assertTrue(r1.state() instanceof com.ludot.model.effect.Briefing);
+        assertEquals(4, ((com.ludot.model.effect.Briefing) r1.state()).turnsRemaining());
+        assertTrue(r2.state() instanceof com.ludot.model.effect.Energized);
+
+        // Turns 2-4: R2's Energized ticks 3 -> 2 -> 1 -> Normal; R1's briefing
+        // ticks 4 -> 3 -> 2 -> 1 (still briefing after turn 4).
+        service.resolveTurn(red, (byte) 2, board, new Player[] { red });
+        service.resolveTurn(red, (byte) 2, board, new Player[] { red });
+        service.resolveTurn(red, (byte) 2, board, new Player[] { red });
+        assertTrue(r2.state() instanceof com.ludot.model.effect.Normal);
+        assertTrue(r1.state() instanceof com.ludot.model.effect.Briefing);
+
+        // Turn 5: the briefing expires.
+        service.resolveTurn(red, (byte) 2, board, new Player[] { red });
+        assertTrue(r1.state() instanceof com.ludot.model.effect.Normal);
+    }
+
+    @Test
+    public void teleportCaptureSetsBonusRoll()
+    {
+        Piece r1 = new Piece(Colour.RED, (byte) 1);
+        r1.changeDirection(Direction.CLOCKWISE);
+        Piece victim = new Piece(Colour.GREEN, (byte) 1);
+        victim.changeDirection(Direction.CLOCKWISE);
+        board.place(r1, new StandardPath((byte) 10));
+        board.place(victim, board.xCellFor(Colour.RED)); // red X = 26
+        board.updateMysteryCell(new com.ludot.model.board.cell.MysteryCell(
+            new StandardPath((byte) 13), (byte) 4));
+
+        FakePlayer red = new FakePlayer(Colour.RED, new AdvancePiece(r1, (byte) 3), List.of(r1));
+        LudoTurnResolutionService service = realService(
+            new LudoMysteryCellService(new com.ludot.utils.random.DefaultRNG(2L))); // X
+
+        TurnOutcome outcome = service.resolveTurn(red, (byte) 3, board, new Player[] { red });
+
+        assertTrue(outcome.teleport().isPresent());
+        assertTrue(outcome.teleport().get().capturedVictim().isPresent());
+        assertSame(victim, outcome.teleport().get().capturedVictim().get());
+        assertTrue(outcome.bonusRoll());
+        assertTrue(board.positionOf(victim).isEmpty());
+        assertEquals(1, r1.captureCount());
     }
 }

@@ -6,12 +6,14 @@ import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.Before;
 import org.junit.Test;
 import com.ludot.config.enums.CoinSide;
 import com.ludot.config.enums.Colour;
 import com.ludot.config.enums.Direction;
+import com.ludot.model.board.cell.MysteryCell;
 import com.ludot.model.piece.Blockade;
 import com.ludot.model.piece.Piece;
 import com.ludot.model.position.Base;
@@ -209,13 +211,26 @@ public class ConsoleGameViewTest
             new PieceStatus(Colour.RED, new Piece(Colour.RED, (byte) 2), new StandardPath((byte) 7)),
             new PieceStatus(Colour.RED, new Piece(Colour.RED, (byte) 3), new HomeStretch(Colour.RED, (byte) 2)),
             new PieceStatus(Colour.RED, new Piece(Colour.RED, (byte) 4), new Home()));
-        view.onEvent(new RoundStatusEvent(1, statuses));
+        view.onEvent(new RoundStatusEvent(1, statuses, Optional.empty()));
 
         assertEquals("============================ Location of pieces red ============================\n"
             + "Piece R1 -> Base.\n"
             + "Piece R2 -> 7.\n"
             + "Piece R3 -> redhomepath2.\n"
             + "Piece R4 -> Home.\n", output());
+    }
+
+    @Test
+    public void roundStatusEventWithMysteryCellPrintsTheMysteryLine()
+    {
+        List<PieceStatus> statuses = List.of(
+            new PieceStatus(Colour.RED, new Piece(Colour.RED, (byte) 1), new StandardPath((byte) 7)));
+        view.onEvent(new RoundStatusEvent(2, statuses,
+            Optional.of(new MysteryCell(new StandardPath((byte) 12), (byte) 3))));
+
+        assertEquals("============================ Location of pieces red ============================\n"
+            + "Piece R1 -> 7.\n"
+            + "The mystery cell is at 12 and will be at that location for the next 3 values.\n", output());
     }
 
     @Test
@@ -310,5 +325,106 @@ public class ConsoleGameViewTest
 
         assertEquals("green player's block at location 10 is broken.\n"
             + "Piece G1 remains at location 10.\n", output());
+    }
+
+    // ---------- M4: mystery cell ----------
+
+    @Test
+    public void mysteryCellSpawnedEventPrintsTheExactLine()
+    {
+        view.onEvent(new com.ludot.view.observer.MysteryCellSpawnedEvent(new StandardPath((byte) 7), (byte) 4));
+
+        assertEquals("A mystery cell has spawned in location 7 and will be at this location "
+            + "for the next four rounds.\n", output());
+    }
+
+    @Test
+    public void pieceTeleportedToAlphaWithEnergizedPrintsAllLines()
+    {
+        Piece piece = new Piece(Colour.RED, (byte) 1);
+        view.onEvent(new com.ludot.view.observer.PieceTeleportedEvent(Colour.RED, piece,
+            List.of(com.ludot.config.enums.Teleportation.ALPHA), new StandardPath((byte) 37),
+            Optional.of(new com.ludot.model.effect.Energized()), false, false, Optional.empty()));
+
+        assertEquals("red player lands on a mystery cell and is teleported to 37.\n"
+            + "red piece R1 teleported to Alpha.\n"
+            + "red piece R1 feels energized, and movement speed doubles.\n", output());
+    }
+
+    @Test
+    public void pieceTeleportedToBasePrintsBaseForTheTriggeredReset()
+    {
+        Piece piece = new Piece(Colour.BLUE, (byte) 2);
+        view.onEvent(new com.ludot.view.observer.PieceTeleportedEvent(Colour.BLUE, piece,
+            List.of(com.ludot.config.enums.Teleportation.BASE), null,
+            Optional.empty(), false, true, Optional.empty()));
+
+        assertEquals("blue player lands on a mystery cell and is teleported to Base.\n"
+            + "blue piece B2 teleported to Base.\n", output());
+    }
+
+    @Test
+    public void pieceTeleportedToBetaPrintsTheBriefingLine()
+    {
+        Piece piece = new Piece(Colour.GREEN, (byte) 3);
+        view.onEvent(new com.ludot.view.observer.PieceTeleportedEvent(Colour.GREEN, piece,
+            List.of(com.ludot.config.enums.Teleportation.BETA), new StandardPath((byte) 19),
+            Optional.of(new com.ludot.model.effect.Briefing()), false, false, Optional.empty()));
+
+        assertEquals("green player lands on a mystery cell and is teleported to 19.\n"
+            + "green piece G3 teleported to Beta.\n"
+            + "green piece G3 attends briefing and cannot move for four rounds.\n", output());
+    }
+
+    @Test
+    public void pieceTeleportedToGammaClockwisePrintsTheDirectionFlip()
+    {
+        Piece piece = new Piece(Colour.YELLOW, (byte) 1);
+        view.onEvent(new com.ludot.view.observer.PieceTeleportedEvent(Colour.YELLOW, piece,
+            List.of(com.ludot.config.enums.Teleportation.GAMMA), new StandardPath((byte) 0),
+            Optional.empty(), true, false, Optional.empty()));
+
+        assertEquals("yellow player lands on a mystery cell and is teleported to 0.\n"
+            + "yellow piece Y1 teleported to Gamma.\n"
+            + "The yellow piece Y1, which was moving clockwise, has changed to moving counterclockwise.\n",
+            output());
+    }
+
+    @Test
+    public void pieceTeleportedGammaThenBetaCounterclockwisePrintsTheSpecialBetaLine()
+    {
+        Piece piece = new Piece(Colour.BLUE, (byte) 4);
+        view.onEvent(new com.ludot.view.observer.PieceTeleportedEvent(Colour.BLUE, piece,
+            List.of(com.ludot.config.enums.Teleportation.GAMMA, com.ludot.config.enums.Teleportation.BETA),
+            new StandardPath((byte) 19), Optional.of(new com.ludot.model.effect.Briefing()),
+            false, false, Optional.empty()));
+
+        assertEquals("blue player lands on a mystery cell and is teleported to 19.\n"
+            + "blue piece B4 teleported to Gamma.\n"
+            + "The blue piece B4 is moving in a counterclockwise direction. Teleporting to Beta from Gamma.\n"
+            + "blue piece B4 attends briefing and cannot move for four rounds.\n", output());
+    }
+
+    @Test
+    public void pieceTeleportedToApproachWithSickPrintsTheSickLine()
+    {
+        Piece piece = new Piece(Colour.RED, (byte) 2);
+        view.onEvent(new com.ludot.view.observer.PieceTeleportedEvent(Colour.RED, piece,
+            List.of(com.ludot.config.enums.Teleportation.APPROACH), new StandardPath((byte) 20),
+            Optional.of(new com.ludot.model.effect.Sick()), false, false, Optional.empty()));
+
+        assertEquals("red player lands on a mystery cell and is teleported to 20.\n"
+            + "red piece R2 teleported to Approach.\n"
+            + "red piece R2 feels sick, and movement speed halves.\n", output());
+    }
+
+    @Test
+    public void briefingEarlyReleaseEventPrintsTheExactLine()
+    {
+        Piece piece = new Piece(Colour.BLUE, (byte) 1);
+        view.onEvent(new com.ludot.view.observer.BriefingEarlyReleaseEvent(Colour.BLUE, piece));
+
+        assertEquals("blue piece B1 is movement-restricted and has rolled three consecutively. "
+            + "Teleporting piece B1 to base.\n", output());
     }
 }

@@ -31,13 +31,13 @@ public class BriefingTest
     {
         Briefing briefing = new Briefing();
 
-        briefing.adjustRoll((byte) 3);
-        briefing.adjustRoll((byte) 3);
+        briefing.observeRoll((byte) 3);
+        briefing.observeRoll((byte) 3);
 
         assertFalse(briefing.isReleasedEarly());
         assertEquals(2, briefing.consecutiveRollCount());
 
-        briefing.adjustRoll((byte) 3);
+        briefing.observeRoll((byte) 3);
 
         // T-13: three consecutive rolls of three release the piece early.
         assertTrue(briefing.isReleasedEarly());
@@ -48,9 +48,9 @@ public class BriefingTest
     {
         Briefing briefing = new Briefing();
 
-        briefing.adjustRoll((byte) 3);
-        briefing.adjustRoll((byte) 3);
-        briefing.adjustRoll((byte) 5);
+        briefing.observeRoll((byte) 3);
+        briefing.observeRoll((byte) 3);
+        briefing.observeRoll((byte) 5);
 
         assertEquals(0, briefing.consecutiveRollCount());
         assertFalse(briefing.isReleasedEarly());
@@ -63,6 +63,21 @@ public class BriefingTest
 
         assertEquals(3, briefing.adjustRoll((byte) 3));
         assertEquals(5, briefing.adjustRoll((byte) 5));
+    }
+
+    @Test
+    public void adjustRollIsPureAndDoesNotObserveTheRoll()
+    {
+        Briefing briefing = new Briefing();
+
+        briefing.adjustRoll((byte) 3);
+        briefing.adjustRoll((byte) 3);
+        briefing.adjustRoll((byte) 3);
+
+        // The triple-3 observation lives in observeRoll (turn-service hook),
+        // never in adjustRoll (used by prediction too, so it must stay pure).
+        assertEquals(0, briefing.consecutiveRollCount());
+        assertFalse(briefing.isReleasedEarly());
     }
 
     @Test
@@ -86,9 +101,9 @@ public class BriefingTest
     {
         Briefing briefing = new Briefing();
 
-        briefing.adjustRoll((byte) 3);
-        briefing.adjustRoll((byte) 3);
-        briefing.adjustRoll((byte) 3);
+        briefing.observeRoll((byte) 3);
+        briefing.observeRoll((byte) 3);
+        briefing.observeRoll((byte) 3);
 
         assertTrue(briefing.afterTurnsElapsed() instanceof Normal);
     }

@@ -134,4 +134,43 @@ public class CaptureFirstRuleTest
 
         assertFalse(new CaptureFirstRule().isApplicable(context));
     }
+
+    @Test
+    public void sickPieceIsACaptureCandidateOnlyWhenItsAdjustedMoveCaptures()
+    {
+        FourPlayerBoard board = new FourPlayerBoard();
+        List<Piece> pieces = redPieces();
+        // R1 is sick: roll 5 -> 2 cells -> 10+2 = 12, where green sits.
+        pieces.get(0).applyEffect(new com.ludot.model.effect.Sick());
+        board.place(pieces.get(0), new StandardPath((byte) 10));
+        board.place(new Piece(Colour.GREEN, (byte) 1), new StandardPath((byte) 12));
+        // R2 could move 5 to 15 (no capture).
+        board.place(pieces.get(1), new StandardPath((byte) 40));
+
+        Player player = new AIPlayer(Colour.RED, pieces, new RedStrategy());
+        TurnContext context = new TurnContext((byte) 5, player, board);
+
+        CaptureFirstRule rule = new CaptureFirstRule();
+        assertTrue(rule.isApplicable(context));
+        // The prediction uses the ADJUSTED steps: only R1's 2-cell move captures.
+        assertSame(pieces.get(0), ((AdvancePiece) rule.apply(context)).piece());
+    }
+
+    @Test
+    public void energizedPieceUsesItsDoubledStepsForCapturePrediction()
+    {
+        FourPlayerBoard board = new FourPlayerBoard();
+        List<Piece> pieces = redPieces();
+        // R1 energized: roll 3 -> 6 cells -> 10+6 = 16, where green sits.
+        pieces.get(0).applyEffect(new com.ludot.model.effect.Energized());
+        board.place(pieces.get(0), new StandardPath((byte) 10));
+        board.place(new Piece(Colour.GREEN, (byte) 1), new StandardPath((byte) 16));
+
+        Player player = new AIPlayer(Colour.RED, pieces, new RedStrategy());
+        TurnContext context = new TurnContext((byte) 3, player, board);
+
+        CaptureFirstRule rule = new CaptureFirstRule();
+        assertTrue(rule.isApplicable(context));
+        assertSame(pieces.get(0), ((AdvancePiece) rule.apply(context)).piece());
+    }
 }

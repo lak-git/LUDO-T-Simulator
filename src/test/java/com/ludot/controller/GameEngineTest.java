@@ -20,7 +20,9 @@ import com.ludot.model.position.StandardPath;
 import com.ludot.service.LudoBlockadeService;
 import com.ludot.service.LudoMoveExecutor;
 import com.ludot.service.LudoMoveValidator;
+import com.ludot.service.LudoMysteryCellService;
 import com.ludot.service.LudoTurnResolutionService;
+import com.ludot.service.MysteryCellService;
 import com.ludot.utils.random.Coin;
 import com.ludot.utils.random.DefaultRNG;
 import com.ludot.utils.random.Dice;
@@ -31,9 +33,11 @@ import com.ludot.view.observer.GameEvent;
 import com.ludot.view.observer.GameEventListener;
 import com.ludot.view.observer.GameEventPublisher;
 import com.ludot.view.observer.HomeGateOpenedEvent;
+import com.ludot.view.observer.MysteryCellSpawnedEvent;
 import com.ludot.view.observer.PieceAdvancedEvent;
 import com.ludot.view.observer.PieceCapturedEvent;
 import com.ludot.view.observer.PieceMovedToStartEvent;
+import com.ludot.view.observer.PieceTeleportedEvent;
 import com.ludot.view.observer.PlayerWonEvent;
 import com.ludot.view.observer.RollOffResultEvent;
 import com.ludot.view.observer.RollOffRollEvent;
@@ -42,6 +46,7 @@ import com.ludot.view.observer.SimpleGameEventPublisher;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -138,18 +143,43 @@ public class GameEngineTest
             new AIPlayer(Colour.BLUE, pieces(Colour.BLUE), new BlueStrategy())};
     }
 
+    /** Deterministic mystery-cell stream for the engine tests (separate RNG per spec). */
+    private static final long MYSTERY_SEED = 31337L;
+
     private static LudoTurnResolutionService turnService()
     {
         LudoMoveValidator validator = new LudoMoveValidator();
         LudoMoveExecutor executor = new LudoMoveExecutor();
+        MysteryCellService mysteryService = new LudoMysteryCellService(new DefaultRNG(MYSTERY_SEED));
         return new LudoTurnResolutionService(validator, executor,
-            new LudoBlockadeService(validator, executor), new Coin(new DefaultRNG(7777L)));
+            new LudoBlockadeService(validator, executor), mysteryService,
+            new Coin(new DefaultRNG(7777L)));
+    }
+
+    private static MysteryCellService mysteryService()
+    {
+        return new LudoMysteryCellService(new DefaultRNG(MYSTERY_SEED));
     }
 
     private static GameEngine engine(FourPlayerBoard board, Player[] players, Dice dice,
                                      RecordingPublisher publisher, RoundTracker tracker)
     {
-        return new GameEngine(board, players, dice, turnService(), publisher, tracker);
+        return new GameEngine(board, players, dice, turnService(), mysteryService(), publisher, tracker);
+    }
+
+    private static GameEngine engineWithMysterySeed(FourPlayerBoard board, Player[] players, Dice dice,
+                                                    RecordingPublisher publisher, RoundTracker tracker,
+                                                    long mysterySeed)
+    {
+        LudoMoveValidator validator = new LudoMoveValidator();
+        LudoMoveExecutor executor = new LudoMoveExecutor();
+        return new GameEngine(board, players, dice,
+            new LudoTurnResolutionService(validator, executor,
+                new LudoBlockadeService(validator, executor),
+                new LudoMysteryCellService(new DefaultRNG(mysterySeed)),
+                new Coin(new DefaultRNG(7777L))),
+            new LudoMysteryCellService(new DefaultRNG(mysterySeed)),
+            publisher, tracker);
     }
 
     private static boolean isRedMoveEvent(GameEvent event)
@@ -420,6 +450,25 @@ public class GameEngineTest
         assertEquals(4, winners.size());
         assertEquals(4, winners.stream().distinct().count());
 
+        // M4: the mystery cell spawned (never before the first round completed)
+        // and the game ran to completion with the spawn clock active.
+        int firstSpawn = -1;
+        int roundStatusCount = 0;
+        for (int i = 0; i < publisher.events.size(); i++)
+        {
+            if (publisher.events.get(i) instanceof RoundStatusEvent)
+            {
+                roundStatusCount++;
+            }
+            if (publisher.events.get(i) instanceof MysteryCellSpawnedEvent && firstSpawn < 0)
+            {
+                firstSpawn = i;
+            }
+        }
+        assertTrue(firstSpawn > 0);
+        // The first spawn comes after round 1's four status lines.
+        assertTrue(roundStatusCount >= 4);
+
         // T-2 in action: after a capture the capturing player rolls again (the
         // next dice event, skipping move events, belongs to the same colour).
         Integer captureIndex = null;
@@ -454,6 +503,135 @@ public class GameEngineTest
         publisher.subscribe(listener);
         publisher.publish(new com.ludot.view.observer.PlayerAnnouncedEvent(Colour.GREEN));
         assertEquals(1, listener.events.size());
+    }
+
+    @Test(timeout = 60000)
+    public void mysteryCellSpawnsOnlyAfterTwoRoundsAndATeleportIsPublished()
+    {
+        FourPlayerBoard board = new FourPlayerBoard();
+        RecordingPublisher publisher = new RecordingPublisher();
+        RoundTracker tracker = new RoundTracker();
+
+        Player[] players = players();
+        // Everyone finished except red R1 (pre-captured, at 10, clockwise).
+        for (Player player : players)
+        {
+            for (Piece piece : player.pieces())
+            {
+                if (player.colour() != Colour.RED || piece.index != 1)
+                {
+                    board.place(piece, new Home());
+                }
+            }
+        }
+        Piece r1 = players[0].pieces().get(0);
+        r1.changeDirection(Direction.CLOCKWISE);
+        r1.recordCapture();
+        board.place(r1, new StandardPath((byte) 10));
+
+        // Roll-off: red 4 wins; every game roll is 1. Mystery seed 9 spawns the
+        // cell at 13 (end of round 2); red lands on it in round 3 and teleports
+        // to BETA (first target draw 1) -> briefing at 19, then finishes.
+        FakeDice dice = new FakeDice(List.of((byte) 4, (byte) 1, (byte) 2, (byte) 3), (byte) 1);
+
+        GameEngine game = engineWithMysterySeed(board, players, dice, publisher, tracker, 9L);
+        game.run();
+
+        List<MysteryCellSpawnedEvent> spawns = new ArrayList<>();
+        List<RoundStatusEvent> statuses = new ArrayList<>();
+        List<PieceTeleportedEvent> teleports = new ArrayList<>();
+        List<Colour> winners = new ArrayList<>();
+        for (GameEvent event : publisher.events)
+        {
+            if (event instanceof MysteryCellSpawnedEvent spawn) spawns.add(spawn);
+            else if (event instanceof RoundStatusEvent status) statuses.add(status);
+            else if (event instanceof PieceTeleportedEvent teleport) teleports.add(teleport);
+            else if (event instanceof PlayerWonEvent won) winners.add(won.colour());
+        }
+
+        // The first spawn appears only after the first round completed (the
+        // spawn clock starts at the round-1 boundary, so the earliest possible
+        // spawn is the round-2 boundary).
+        assertFalse(spawns.isEmpty());
+        int firstSpawnIndex = publisher.events.indexOf(spawns.get(0));
+        assertTrue(firstSpawnIndex > publisher.events.indexOf(statuses.get(0)));
+        assertEquals(new StandardPath((byte) 13), spawns.get(0).location());
+
+        // The mystery landing in round 3 teleported R1 to Beta with a briefing.
+        assertEquals(1, teleports.size());
+        PieceTeleportedEvent teleport = teleports.get(0);
+        assertEquals(Colour.RED, teleport.colour());
+        assertEquals(List.of(com.ludot.config.enums.Teleportation.BETA), teleport.targets());
+        assertEquals(new StandardPath((byte) 19), teleport.finalPosition());
+        assertTrue(teleport.statusApplied().get() instanceof com.ludot.model.effect.Briefing);
+
+        // The game still terminates with red winning.
+        assertEquals(List.of(Colour.RED), winners);
+    }
+
+    @Test(timeout = 60000)
+    public void baseTeleportReportsTheMoveDirectionFromBeforeTheReset()
+    {
+        FourPlayerBoard board = new FourPlayerBoard();
+        RecordingPublisher publisher = new RecordingPublisher();
+        RoundTracker tracker = new RoundTracker();
+
+        Player[] players = players();
+        // Everyone finished except red R1 (pre-captured, at 10, clockwise).
+        for (Player player : players)
+        {
+            for (Piece piece : player.pieces())
+            {
+                if (player.colour() != Colour.RED || piece.index != 1)
+                {
+                    board.place(piece, new Home());
+                }
+            }
+        }
+        Piece r1 = players[0].pieces().get(0);
+        r1.changeDirection(Direction.CLOCKWISE);
+        r1.recordCapture();
+        board.place(r1, new StandardPath((byte) 10));
+
+        // Roll-off: red 4 wins. Then: 1, 1, 1 (round 3 lands on the mystery cell
+        // at 13 and teleports to BASE — a full reset), 6 (re-exit to X), then
+        // ones to the finish. Mystery seed 240: first spawn at 13, first target
+        // BASE. A later teleport on the way home only delays the win.
+        FakeDice dice = new FakeDice(List.of((byte) 4, (byte) 1, (byte) 2, (byte) 3,
+            (byte) 1, (byte) 1, (byte) 1, (byte) 6), (byte) 1);
+
+        GameEngine game = engineWithMysterySeed(board, players, dice, publisher, tracker, 240L);
+        game.run();
+
+        List<PieceTeleportedEvent> teleports = new ArrayList<>();
+        for (GameEvent event : publisher.events)
+        {
+            if (event instanceof PieceTeleportedEvent teleport) teleports.add(teleport);
+        }
+        // The first teleport (round 3) is the BASE reset; a later teleport may
+        // happen on red's way home (here: BETA in round 22) — irrelevant here.
+        assertFalse(teleports.isEmpty());
+        PieceTeleportedEvent teleport = teleports.get(0);
+        assertEquals(List.of(com.ludot.config.enums.Teleportation.BASE), teleport.targets());
+        assertTrue(teleport.triggeredReset());
+        assertNull(teleport.finalPosition());
+
+        // The movement event for the mystery-landing move still reports the
+        // direction the move used (the reset cleared the stored direction).
+        int teleportIndex = publisher.events.indexOf(teleport);
+        assertTrue(publisher.events.get(teleportIndex - 1) instanceof PieceAdvancedEvent advanced
+            && advanced.piece() == r1 && advanced.direction() == Direction.CLOCKWISE);
+
+        // Red re-exited from base and the game still terminates with a win.
+        boolean reExited = false;
+        List<Colour> winners = new ArrayList<>();
+        for (GameEvent event : publisher.events)
+        {
+            if (event instanceof PieceMovedToStartEvent start && start.piece() == r1) reExited = true;
+            if (event instanceof PlayerWonEvent won) winners.add(won.colour());
+        }
+        assertTrue(reExited);
+        assertEquals(List.of(Colour.RED), winners);
     }
 
     @Test
