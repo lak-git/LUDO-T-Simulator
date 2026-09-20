@@ -29,13 +29,34 @@ public class PieceTest
     }
 
     @Test
-    public void changeDirectionIsReflected()
+    public void setDirectionIsReflected()
     {
         Piece piece = new Piece(Colour.YELLOW, (byte) 1);
 
-        piece.changeDirection(Direction.COUNTERCLOCKWISE);
+        piece.setDirection(Direction.COUNTERCLOCKWISE);
 
         assertEquals(Direction.COUNTERCLOCKWISE, piece.direction());
+    }
+
+    @Test
+    public void flipDirectionTogglesClockwiseAndBack()
+    {
+        Piece piece = new Piece(Colour.RED, (byte) 1);
+        piece.setDirection(Direction.CLOCKWISE);
+
+        piece.flipDirection();
+        assertEquals(Direction.COUNTERCLOCKWISE, piece.direction());
+
+        piece.flipDirection();
+        assertEquals(Direction.CLOCKWISE, piece.direction());
+    }
+
+    @Test(expected = IllegalStateException.class)
+    public void flipDirectionWhenNullThrows()
+    {
+        Piece piece = new Piece(Colour.RED, (byte) 1);
+
+        piece.flipDirection();
     }
 
     @Test
@@ -68,7 +89,7 @@ public class PieceTest
     public void resetToBaseWipesAllPieceInfo()
     {
         Piece piece = new Piece(Colour.RED, (byte) 1);
-        piece.changeDirection(Direction.CLOCKWISE);
+        piece.setDirection(Direction.CLOCKWISE);
         piece.applyEffect(new Energized());
         piece.recordCapture();
         piece.incrementApproachPassCount();

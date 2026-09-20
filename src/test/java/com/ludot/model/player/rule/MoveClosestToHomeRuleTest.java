@@ -32,7 +32,7 @@ public class MoveClosestToHomeRuleTest
             new Piece(Colour.RED, (byte) 2),
             new Piece(Colour.RED, (byte) 3),
             new Piece(Colour.RED, (byte) 4));
-        pieces.forEach(piece -> piece.changeDirection(Direction.CLOCKWISE));
+        pieces.forEach(piece -> piece.setDirection(Direction.CLOCKWISE));
         return pieces;
     }
 
@@ -95,7 +95,7 @@ public class MoveClosestToHomeRuleTest
         List<Piece> pieces = redPieces();
         // R1 at 18 CCW: remaining = (18-20) mod 52 + 6 = 56... no: (18-20)+52=50+6=56.
         // R2 at 21 CW: remaining = (20-21) mod 52 + 6 = 57. R1 is closer.
-        pieces.get(0).changeDirection(Direction.COUNTERCLOCKWISE);
+        pieces.get(0).setDirection(Direction.COUNTERCLOCKWISE);
         board.place(pieces.get(0), new StandardPath((byte) 18));
         board.place(pieces.get(1), new StandardPath((byte) 21));
 

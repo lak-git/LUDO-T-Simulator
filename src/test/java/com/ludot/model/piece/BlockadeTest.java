@@ -44,11 +44,11 @@ public class BlockadeTest
     }
 
     @Test
-    public void changeDirectionIsReflected()
+    public void setDirectionIsReflected()
     {
         Blockade blockade = new Blockade(twoPieces());
 
-        blockade.changeDirection(Direction.COUNTERCLOCKWISE);
+        blockade.setDirection(Direction.COUNTERCLOCKWISE);
 
         assertEquals(Direction.COUNTERCLOCKWISE, blockade.direction());
     }

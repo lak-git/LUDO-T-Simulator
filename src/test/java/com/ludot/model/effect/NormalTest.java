@@ -25,10 +25,10 @@ public class NormalTest
     }
 
     @Test
-    public void afterTurnsElapsedReturnsSameInstance()
+    public void advanceTurnReturnsSameInstance()
     {
         Normal normal = new Normal();
 
-        assertSame(normal, normal.afterTurnsElapsed());
+        assertSame(normal, normal.advanceTurn());
     }
 }

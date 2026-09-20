@@ -30,7 +30,7 @@ public class CaptureFirstRuleTest
             new Piece(Colour.RED, (byte) 2),
             new Piece(Colour.RED, (byte) 3),
             new Piece(Colour.RED, (byte) 4));
-        pieces.forEach(piece -> piece.changeDirection(Direction.CLOCKWISE));
+        pieces.forEach(piece -> piece.setDirection(Direction.CLOCKWISE));
         return pieces;
     }
 

@@ -16,7 +16,7 @@ public class PlayerActionTest
     @Test
     public void moveFrombaseHoldsPiece()
     {
-        MoveFrombase action = new MoveFrombase(piece);
+        MoveFromBase action = new MoveFromBase(piece);
 
         assertSame(piece, action.piece());
         assertTrue(action instanceof PlayerAction);

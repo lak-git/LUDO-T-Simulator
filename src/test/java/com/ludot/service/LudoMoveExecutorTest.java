@@ -18,7 +18,7 @@ import com.ludot.model.piece.Blockade;
 import com.ludot.model.piece.Movable;
 import com.ludot.model.piece.Piece;
 import com.ludot.model.player.action.AdvancePiece;
-import com.ludot.model.player.action.MoveFrombase;
+import com.ludot.model.player.action.MoveFromBase;
 import com.ludot.model.player.action.NoLegalMove;
 import com.ludot.model.position.Base;
 import com.ludot.model.position.Home;
@@ -43,8 +43,8 @@ public class LudoMoveExecutorTest
     public void exitPlacesPieceAtXAndKeepsTheTurnServiceDirection()
     {
         Piece piece = new Piece(Colour.RED, (byte) 1);
-        piece.changeDirection(Direction.COUNTERCLOCKWISE);
-        MoveFrombase action = new MoveFrombase(piece);
+        piece.setDirection(Direction.COUNTERCLOCKWISE);
+        MoveFromBase action = new MoveFromBase(piece);
 
         MoveOutcome outcome = executor.execute(action, validate(action, (byte) 6), board);
 
@@ -61,7 +61,7 @@ public class LudoMoveExecutorTest
     public void advanceClearsOldCellAndOccupiesNew()
     {
         Piece piece = new Piece(Colour.RED, (byte) 1);
-        piece.changeDirection(Direction.CLOCKWISE);
+        piece.setDirection(Direction.CLOCKWISE);
         board.place(piece, new StandardPath((byte) 10));
         AdvancePiece action = new AdvancePiece(piece, (byte) 3);
 
@@ -78,8 +78,8 @@ public class LudoMoveExecutorTest
     {
         Piece capturer = new Piece(Colour.RED, (byte) 1);
         Piece victim = new Piece(Colour.GREEN, (byte) 2);
-        capturer.changeDirection(Direction.CLOCKWISE);
-        victim.changeDirection(Direction.CLOCKWISE);
+        capturer.setDirection(Direction.CLOCKWISE);
+        victim.setDirection(Direction.CLOCKWISE);
         victim.recordCapture();
         victim.incrementApproachPassCount();
         board.place(capturer, new StandardPath((byte) 10));
@@ -108,8 +108,8 @@ public class LudoMoveExecutorTest
         Piece opponent = new Piece(Colour.GREEN, (byte) 1);
         board.place(opponent, board.xCellFor(Colour.RED));
         Piece exiting = new Piece(Colour.RED, (byte) 1);
-        exiting.changeDirection(Direction.CLOCKWISE);
-        MoveFrombase action = new MoveFrombase(exiting);
+        exiting.setDirection(Direction.CLOCKWISE);
+        MoveFromBase action = new MoveFromBase(exiting);
 
         MoveOutcome outcome = executor.execute(action, validate(action, (byte) 6), board);
 
@@ -124,8 +124,8 @@ public class LudoMoveExecutorTest
     {
         Piece mover = new Piece(Colour.RED, (byte) 1);
         Piece existing = new Piece(Colour.RED, (byte) 2);
-        mover.changeDirection(Direction.CLOCKWISE);
-        existing.changeDirection(Direction.CLOCKWISE);
+        mover.setDirection(Direction.CLOCKWISE);
+        existing.setDirection(Direction.CLOCKWISE);
         board.place(mover, new StandardPath((byte) 10));
         board.place(existing, new StandardPath((byte) 13));
         AdvancePiece action = new AdvancePiece(mover, (byte) 3);
@@ -145,7 +145,7 @@ public class LudoMoveExecutorTest
     public void landingOnOwnBlockadeJoinsItAppendingTheMover()
     {
         Piece mover = new Piece(Colour.RED, (byte) 1);
-        mover.changeDirection(Direction.CLOCKWISE);
+        mover.setDirection(Direction.CLOCKWISE);
         Piece first = new Piece(Colour.RED, (byte) 2);
         Piece second = new Piece(Colour.RED, (byte) 3);
         Blockade blockade = new Blockade(List.of(first, second));
@@ -165,8 +165,8 @@ public class LudoMoveExecutorTest
     {
         Piece first = new Piece(Colour.RED, (byte) 1);
         Piece second = new Piece(Colour.RED, (byte) 2);
-        first.changeDirection(Direction.CLOCKWISE);
-        second.changeDirection(Direction.COUNTERCLOCKWISE);
+        first.setDirection(Direction.CLOCKWISE);
+        second.setDirection(Direction.COUNTERCLOCKWISE);
         board.place(new Blockade(List.of(first, second)), new StandardPath((byte) 10));
         AdvancePiece action = new AdvancePiece(second, (byte) 3);
 
@@ -184,7 +184,7 @@ public class LudoMoveExecutorTest
     public void gateContinuationExecutesTheRingLandingAndCountsTheCrossing()
     {
         Piece piece = new Piece(Colour.RED, (byte) 1);
-        piece.changeDirection(Direction.CLOCKWISE);
+        piece.setDirection(Direction.CLOCKWISE);
         board.place(piece, new StandardPath((byte) 18));
         // The gate is closed (homeGateOpen=false): no capture, so the ring
         // continuation applies.
@@ -204,7 +204,7 @@ public class LudoMoveExecutorTest
     public void homeArrivalFinishesPieceAndClearsSourceCell()
     {
         Piece piece = new Piece(Colour.RED, (byte) 1);
-        piece.changeDirection(Direction.CLOCKWISE);
+        piece.setDirection(Direction.CLOCKWISE);
         board.place(piece, new HomeStretch(Colour.RED, (byte) 4));
         AdvancePiece action = new AdvancePiece(piece, (byte) 1);
 

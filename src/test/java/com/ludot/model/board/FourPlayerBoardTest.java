@@ -110,7 +110,7 @@ public class FourPlayerBoardTest
     {
         MysteryCell mysteryCell = new MysteryCell(new StandardPath((byte) 30), (byte) 4);
 
-        board.updateMysteryCell(mysteryCell);
+        board.setMysteryCell(mysteryCell);
 
         assertSame(mysteryCell, board.currentMysteryCell());
     }

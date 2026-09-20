@@ -36,6 +36,7 @@ import com.ludot.view.observer.PlayerAnnouncedEvent;
 import com.ludot.view.observer.PlayerWonEvent;
 import com.ludot.view.observer.RollOffResultEvent;
 import com.ludot.view.observer.RollOffRollEvent;
+import com.ludot.view.observer.RoundCompletedEvent;
 import com.ludot.view.observer.RoundStatusEvent;
 
 
@@ -61,7 +62,7 @@ public class ConsoleGameViewTest
     {
         view.onEvent(new PlayerAnnouncedEvent(Colour.RED));
 
-        assertEquals("The red player has four (04) pieces named R1, R2, R3, and R4.\n", output());
+        assertEquals("[RED] has four (04) pieces named R1, R2, R3, and R4.\n", output());
     }
 
     @Test
@@ -70,7 +71,7 @@ public class ConsoleGameViewTest
         view.onEvent(new RollOffRollEvent(List.of(Colour.RED, Colour.GREEN, Colour.BLUE),
             List.of((byte) 3, (byte) 5, (byte) 2)));
 
-        assertEquals("red rolls 3 green rolls 5 blue rolls 2\n", output());
+        assertEquals("[RED] rolls 3 [GREEN] rolls 5 [BLUE] rolls 2\n", output());
     }
 
     @Test
@@ -79,8 +80,8 @@ public class ConsoleGameViewTest
         view.onEvent(new RollOffResultEvent(Colour.YELLOW,
             List.of(Colour.YELLOW, Colour.BLUE, Colour.RED, Colour.GREEN)));
 
-        assertEquals("yellow player has the highest roll and will begin the game. "
-            + "The order of a single round is yellow, blue, red, and green.\n", output());
+        assertEquals("[YELLOW] has the highest roll and will begin the game. "
+            + "The order of a single round is [YELLOW], [BLUE], [RED], and [GREEN].\n", output());
     }
 
     @Test
@@ -88,7 +89,7 @@ public class ConsoleGameViewTest
     {
         view.onEvent(new DiceRolledEvent(Colour.GREEN, (byte) 5));
 
-        assertEquals("green player rolled 5.\n", output());
+        assertEquals("[GREEN] rolled 5.\n", output());
     }
 
     @Test
@@ -97,8 +98,8 @@ public class ConsoleGameViewTest
         Piece piece = new Piece(Colour.RED, (byte) 1);
         view.onEvent(new PieceMovedToStartEvent(Colour.RED, piece, 1, 3));
 
-        assertEquals("red player moves piece R1 to the starting point.\n"
-            + "red player now has 1/4 on pieces on the board and 3/4 pieces on the base.\n", output());
+        assertEquals("[RED] moves piece R1 to the starting point.\n"
+            + "[RED] now has 1/4 on pieces on the board and 3/4 pieces on the base.\n", output());
     }
 
     @Test
@@ -108,7 +109,7 @@ public class ConsoleGameViewTest
         view.onEvent(new PieceAdvancedEvent(Colour.RED, piece, new StandardPath((byte) 10),
             new HomeStretch(Colour.RED, (byte) 1), (byte) 3, Direction.CLOCKWISE));
 
-        assertEquals("red moves piece R2 from location 10 to redhomepath1 by 3 units in clockwise direction.\n",
+        assertEquals("[RED] moves piece R2 from location 10 to redhomepath1 by 3 units in clockwise direction.\n",
             output());
     }
 
@@ -120,7 +121,7 @@ public class ConsoleGameViewTest
         view.onEvent(new PieceAdvancedEvent(Colour.GREEN, piece, new HomeStretch(Colour.GREEN, (byte) 1),
             new HomeStretch(Colour.GREEN, (byte) 3), (byte) 2, Direction.COUNTERCLOCKWISE));
 
-        assertEquals("green moves piece G3 from location greenhomepath1 to greenhomepath3 by 2 units.\n",
+        assertEquals("[GREEN] moves piece G3 from location greenhomepath1 to greenhomepath3 by 2 units.\n",
             output());
     }
 
@@ -131,7 +132,7 @@ public class ConsoleGameViewTest
         view.onEvent(new PieceAdvancedEvent(Colour.BLUE, piece, new Home(),
             new HomeStretch(Colour.BLUE, (byte) 0), (byte) 1, Direction.CLOCKWISE));
 
-        assertEquals("blue moves piece B1 from location Home to bluehomepath0 by 1 units.\n", output());
+        assertEquals("[BLUE] moves piece B1 from location Home to bluehomepath0 by 1 units.\n", output());
     }
 
     @Test
@@ -139,7 +140,7 @@ public class ConsoleGameViewTest
     {
         view.onEvent(new HomeGateOpenedEvent(Colour.YELLOW));
 
-        assertEquals("The home gate opens for the yellow player: no opponent pieces remain to capture.\n",
+        assertEquals("The home gate opens for [YELLOW]: no opponent pieces remain to capture.\n",
             output());
     }
 
@@ -151,8 +152,8 @@ public class ConsoleGameViewTest
         view.onEvent(new PieceBlockedEvent(Colour.RED, piece, new StandardPath((byte) 10),
             new StandardPath((byte) 13), blocker, null));
 
-        assertEquals("red piece R1 is blocked from moving from 10 to 13 by green piece G2.\n"
-            + "red does not have other pieces in the board to move instead of the blocked piece. "
+        assertEquals("[RED] piece R1 is blocked from moving from 10 to 13 by [GREEN] piece G2.\n"
+            + "[RED] does not have other pieces in the board to move instead of the blocked piece. "
             + "Ignoring the throw and moving on to the next player.\n", output());
     }
 
@@ -164,8 +165,8 @@ public class ConsoleGameViewTest
         view.onEvent(new PieceBlockedEvent(Colour.BLUE, piece, new Base(),
             new StandardPath((byte) 13), blocker, null));
 
-        assertEquals("blue piece B2 is blocked from moving from Base to 13 by blue piece B1.\n"
-            + "blue does not have other pieces in the board to move instead of the blocked piece. "
+        assertEquals("[BLUE] piece B2 is blocked from moving from Base to 13 by [BLUE] piece B1.\n"
+            + "[BLUE] does not have other pieces in the board to move instead of the blocked piece. "
             + "Ignoring the throw and moving on to the next player.\n", output());
     }
 
@@ -174,7 +175,7 @@ public class ConsoleGameViewTest
     {
         view.onEvent(new PieceBlockedEvent(Colour.RED, null, null, null, null, null));
 
-        assertEquals("red does not have other pieces in the board to move instead of the blocked piece. "
+        assertEquals("[RED] does not have other pieces in the board to move instead of the blocked piece. "
             + "Ignoring the throw and moving on to the next player.\n", output());
     }
 
@@ -186,8 +187,8 @@ public class ConsoleGameViewTest
         view.onEvent(new PieceBlockedEvent(Colour.RED, piece, new StandardPath((byte) 10),
             new StandardPath((byte) 14), blocker, new StandardPath((byte) 13)));
 
-        assertEquals("red piece R1 is blocked from moving from 10 to 14 by green piece G2.\n"
-            + "red does not have other pieces in the board to move instead of the blocked piece. "
+        assertEquals("[RED] piece R1 is blocked from moving from 10 to 14 by [GREEN] piece G2.\n"
+            + "[RED] does not have other pieces in the board to move instead of the blocked piece. "
             + "Moved the piece to square 13 which is the cell before the block.\n", output());
     }
 
@@ -199,8 +200,8 @@ public class ConsoleGameViewTest
         view.onEvent(new PieceCapturedEvent(Colour.RED, capturer, Colour.GREEN, captured,
             new StandardPath((byte) 13), 2, 2));
 
-        assertEquals("red piece R1 lands on square 13, captures green piece G2, and returns it to the base.\n"
-            + "green player now has 2/4 on pieces on the board and 2/4 pieces on the base.\n", output());
+        assertEquals("[RED] piece R1 lands on square 13, captures [GREEN] piece G2, and returns it to the base.\n"
+            + "[GREEN] now has 2/4 on pieces on the board and 2/4 pieces on the base.\n", output());
     }
 
     @Test
@@ -213,7 +214,7 @@ public class ConsoleGameViewTest
             new PieceStatus(Colour.RED, new Piece(Colour.RED, (byte) 4), new Home()));
         view.onEvent(new RoundStatusEvent(1, statuses, Optional.empty()));
 
-        assertEquals("============================ Location of pieces red ============================\n"
+        assertEquals("============================ Location of pieces [RED] ============================\n"
             + "Piece R1 -> Base.\n"
             + "Piece R2 -> 7.\n"
             + "Piece R3 -> redhomepath2.\n"
@@ -228,9 +229,17 @@ public class ConsoleGameViewTest
         view.onEvent(new RoundStatusEvent(2, statuses,
             Optional.of(new MysteryCell(new StandardPath((byte) 12), (byte) 3))));
 
-        assertEquals("============================ Location of pieces red ============================\n"
+        assertEquals("============================ Location of pieces [RED] ============================\n"
             + "Piece R1 -> 7.\n"
             + "The mystery cell is at 12 and will be at that location for the next 3 values.\n", output());
+    }
+
+    @Test
+    public void roundCompletedEventPrintsTheSeparator()
+    {
+        view.onEvent(new RoundCompletedEvent(42));
+
+        assertEquals("============================ end of turn 42 ============================\n", output());
     }
 
     @Test
@@ -238,7 +247,7 @@ public class ConsoleGameViewTest
     {
         view.onEvent(new PlayerWonEvent(Colour.BLUE));
 
-        assertEquals("blue player wins!!!\n", output());
+        assertEquals("[BLUE] wins!!!\n", output());
     }
 
     // ---------- M3: coin and blockade templates ----------
@@ -248,7 +257,7 @@ public class ConsoleGameViewTest
     {
         view.onEvent(new CoinTossedEvent(Colour.RED, CoinSide.HEADS));
 
-        assertEquals("The coin is flipped by the red player and the result is heads. "
+        assertEquals("The coin is flipped by [RED] and the result is heads. "
             + "Therefore, the piece moves in the clockwise direction.\n", output());
     }
 
@@ -257,7 +266,7 @@ public class ConsoleGameViewTest
     {
         view.onEvent(new CoinTossedEvent(Colour.GREEN, CoinSide.TAILS));
 
-        assertEquals("The coin is flipped by the green player and the result is tails. "
+        assertEquals("The coin is flipped by [GREEN] and the result is tails. "
             + "Therefore, the piece moves in the counterclockwise direction.\n", output());
     }
 
@@ -267,7 +276,7 @@ public class ConsoleGameViewTest
         Blockade blockade = new Blockade(List.of(new Piece(Colour.RED, (byte) 1), new Piece(Colour.RED, (byte) 2)));
         view.onEvent(new BlockadeFormedEvent(Colour.RED, blockade, new StandardPath((byte) 5)));
 
-        assertEquals("The red player forms a block with pieces R1 and R2 at location 5.\n", output());
+        assertEquals("[RED] forms a block with pieces R1 and R2 at location 5.\n", output());
     }
 
     @Test
@@ -277,7 +286,7 @@ public class ConsoleGameViewTest
             new Piece(Colour.GREEN, (byte) 1), new Piece(Colour.GREEN, (byte) 2), new Piece(Colour.GREEN, (byte) 3)));
         view.onEvent(new BlockadeFormedEvent(Colour.GREEN, blockade, new StandardPath((byte) 5)));
 
-        assertEquals("The green player forms a block with pieces G1, G2 and G3 at location 5.\n", output());
+        assertEquals("[GREEN] forms a block with pieces G1, G2 and G3 at location 5.\n", output());
     }
 
     @Test
@@ -287,9 +296,9 @@ public class ConsoleGameViewTest
         view.onEvent(new BlockadeMovedEvent(Colour.GREEN, blockade, new StandardPath((byte) 10),
             new StandardPath((byte) 8), (byte) 2, Direction.COUNTERCLOCKWISE));
 
-        assertEquals("green player moves the block from location 10 to 8 by 2 units in counterclockwise direction.\n"
-            + "green moves piece G1 from location 10 to 8 by 2 units in counterclockwise direction.\n"
-            + "green moves piece G2 from location 10 to 8 by 2 units in counterclockwise direction.\n", output());
+        assertEquals("[GREEN] moves the block from location 10 to 8 by 2 units in counterclockwise direction.\n"
+            + "[GREEN] moves piece G1 from location 10 to 8 by 2 units in counterclockwise direction.\n"
+            + "[GREEN] moves piece G2 from location 10 to 8 by 2 units in counterclockwise direction.\n", output());
     }
 
     @Test
@@ -300,9 +309,9 @@ public class ConsoleGameViewTest
         view.onEvent(new BlockadeCapturedEvent(Colour.RED, capturer, Colour.GREEN, captured,
             new StandardPath((byte) 8), 1, 3));
 
-        assertEquals("red player's block captures the green player's block at location 8 "
+        assertEquals("[RED]'s block captures the [GREEN]'s block at location 8 "
             + "and returns it to the base.\n"
-            + "green player now has 1/4 on pieces on the board and 3/4 pieces on the base.\n", output());
+            + "[GREEN] now has 1/4 on pieces on the board and 3/4 pieces on the base.\n", output());
     }
 
     @Test
@@ -312,7 +321,7 @@ public class ConsoleGameViewTest
         view.onEvent(new BlockadeBrokenEvent(Colour.RED, new StandardPath((byte) 10),
             List.of(new Piece(Colour.RED, (byte) 2)), (byte) 6, true, stayer));
 
-        assertEquals("red player's block at location 10 is broken by force.\n"
+        assertEquals("[RED]'s block at location 10 is broken by force.\n"
             + "Piece R1 remains at location 10.\n", output());
     }
 
@@ -323,7 +332,7 @@ public class ConsoleGameViewTest
         view.onEvent(new BlockadeBrokenEvent(Colour.GREEN, new StandardPath((byte) 10),
             List.of(new Piece(Colour.GREEN, (byte) 2)), (byte) 3, false, stayer));
 
-        assertEquals("green player's block at location 10 is broken.\n"
+        assertEquals("[GREEN]'s block at location 10 is broken.\n"
             + "Piece G1 remains at location 10.\n", output());
     }
 
@@ -343,12 +352,13 @@ public class ConsoleGameViewTest
     {
         Piece piece = new Piece(Colour.RED, (byte) 1);
         view.onEvent(new com.ludot.view.observer.PieceTeleportedEvent(Colour.RED, piece,
-            List.of(com.ludot.config.enums.Teleportation.ALPHA), new StandardPath((byte) 37),
-            Optional.of(new com.ludot.model.effect.Energized()), false, false, Optional.empty()));
+            new com.ludot.service.result.TeleportOutcome(
+                List.of(com.ludot.config.enums.Teleportation.ALPHA), Optional.of(new StandardPath((byte) 37)),
+                Optional.of(new com.ludot.model.effect.Energized()), false, false, Optional.empty())));
 
-        assertEquals("red player lands on a mystery cell and is teleported to 37.\n"
-            + "red piece R1 teleported to Alpha.\n"
-            + "red piece R1 feels energized, and movement speed doubles.\n", output());
+        assertEquals("[RED] lands on a mystery cell and is teleported to 37.\n"
+            + "[RED] piece R1 teleported to Alpha.\n"
+            + "[RED] piece R1 feels energized, and movement speed doubles.\n", output());
     }
 
     @Test
@@ -356,11 +366,12 @@ public class ConsoleGameViewTest
     {
         Piece piece = new Piece(Colour.BLUE, (byte) 2);
         view.onEvent(new com.ludot.view.observer.PieceTeleportedEvent(Colour.BLUE, piece,
-            List.of(com.ludot.config.enums.Teleportation.BASE), null,
-            Optional.empty(), false, true, Optional.empty()));
+            new com.ludot.service.result.TeleportOutcome(
+                List.of(com.ludot.config.enums.Teleportation.BASE), Optional.empty(),
+                Optional.empty(), false, true, Optional.empty())));
 
-        assertEquals("blue player lands on a mystery cell and is teleported to Base.\n"
-            + "blue piece B2 teleported to Base.\n", output());
+        assertEquals("[BLUE] lands on a mystery cell and is teleported to Base.\n"
+            + "[BLUE] piece B2 teleported to Base.\n", output());
     }
 
     @Test
@@ -368,12 +379,13 @@ public class ConsoleGameViewTest
     {
         Piece piece = new Piece(Colour.GREEN, (byte) 3);
         view.onEvent(new com.ludot.view.observer.PieceTeleportedEvent(Colour.GREEN, piece,
-            List.of(com.ludot.config.enums.Teleportation.BETA), new StandardPath((byte) 19),
-            Optional.of(new com.ludot.model.effect.Briefing()), false, false, Optional.empty()));
+            new com.ludot.service.result.TeleportOutcome(
+                List.of(com.ludot.config.enums.Teleportation.BETA), Optional.of(new StandardPath((byte) 19)),
+                Optional.of(new com.ludot.model.effect.Briefing()), false, false, Optional.empty())));
 
-        assertEquals("green player lands on a mystery cell and is teleported to 19.\n"
-            + "green piece G3 teleported to Beta.\n"
-            + "green piece G3 attends briefing and cannot move for four rounds.\n", output());
+        assertEquals("[GREEN] lands on a mystery cell and is teleported to 19.\n"
+            + "[GREEN] piece G3 teleported to Beta.\n"
+            + "[GREEN] piece G3 attends briefing and cannot move for four rounds.\n", output());
     }
 
     @Test
@@ -381,12 +393,13 @@ public class ConsoleGameViewTest
     {
         Piece piece = new Piece(Colour.YELLOW, (byte) 1);
         view.onEvent(new com.ludot.view.observer.PieceTeleportedEvent(Colour.YELLOW, piece,
-            List.of(com.ludot.config.enums.Teleportation.GAMMA), new StandardPath((byte) 0),
-            Optional.empty(), true, false, Optional.empty()));
+            new com.ludot.service.result.TeleportOutcome(
+                List.of(com.ludot.config.enums.Teleportation.GAMMA), Optional.of(new StandardPath((byte) 0)),
+                Optional.empty(), true, false, Optional.empty())));
 
-        assertEquals("yellow player lands on a mystery cell and is teleported to 0.\n"
-            + "yellow piece Y1 teleported to Gamma.\n"
-            + "The yellow piece Y1, which was moving clockwise, has changed to moving counterclockwise.\n",
+        assertEquals("[YELLOW] lands on a mystery cell and is teleported to 0.\n"
+            + "[YELLOW] piece Y1 teleported to Gamma.\n"
+            + "The [YELLOW] piece Y1, which was moving clockwise, has changed to moving counterclockwise.\n",
             output());
     }
 
@@ -395,14 +408,15 @@ public class ConsoleGameViewTest
     {
         Piece piece = new Piece(Colour.BLUE, (byte) 4);
         view.onEvent(new com.ludot.view.observer.PieceTeleportedEvent(Colour.BLUE, piece,
-            List.of(com.ludot.config.enums.Teleportation.GAMMA, com.ludot.config.enums.Teleportation.BETA),
-            new StandardPath((byte) 19), Optional.of(new com.ludot.model.effect.Briefing()),
-            false, false, Optional.empty()));
+            new com.ludot.service.result.TeleportOutcome(
+                List.of(com.ludot.config.enums.Teleportation.GAMMA, com.ludot.config.enums.Teleportation.BETA),
+                Optional.of(new StandardPath((byte) 19)), Optional.of(new com.ludot.model.effect.Briefing()),
+                false, false, Optional.empty())));
 
-        assertEquals("blue player lands on a mystery cell and is teleported to 19.\n"
-            + "blue piece B4 teleported to Gamma.\n"
-            + "The blue piece B4 is moving in a counterclockwise direction. Teleporting to Beta from Gamma.\n"
-            + "blue piece B4 attends briefing and cannot move for four rounds.\n", output());
+        assertEquals("[BLUE] lands on a mystery cell and is teleported to 19.\n"
+            + "[BLUE] piece B4 teleported to Gamma.\n"
+            + "The [BLUE] piece B4 is moving in a counterclockwise direction. Teleporting to Beta from Gamma.\n"
+            + "[BLUE] piece B4 attends briefing and cannot move for four rounds.\n", output());
     }
 
     @Test
@@ -410,12 +424,13 @@ public class ConsoleGameViewTest
     {
         Piece piece = new Piece(Colour.RED, (byte) 2);
         view.onEvent(new com.ludot.view.observer.PieceTeleportedEvent(Colour.RED, piece,
-            List.of(com.ludot.config.enums.Teleportation.APPROACH), new StandardPath((byte) 20),
-            Optional.of(new com.ludot.model.effect.Sick()), false, false, Optional.empty()));
+            new com.ludot.service.result.TeleportOutcome(
+                List.of(com.ludot.config.enums.Teleportation.APPROACH), Optional.of(new StandardPath((byte) 20)),
+                Optional.of(new com.ludot.model.effect.Sick()), false, false, Optional.empty())));
 
-        assertEquals("red player lands on a mystery cell and is teleported to 20.\n"
-            + "red piece R2 teleported to Approach.\n"
-            + "red piece R2 feels sick, and movement speed halves.\n", output());
+        assertEquals("[RED] lands on a mystery cell and is teleported to 20.\n"
+            + "[RED] piece R2 teleported to Approach.\n"
+            + "[RED] piece R2 feels sick, and movement speed halves.\n", output());
     }
 
     @Test
@@ -424,7 +439,7 @@ public class ConsoleGameViewTest
         Piece piece = new Piece(Colour.BLUE, (byte) 1);
         view.onEvent(new com.ludot.view.observer.BriefingEarlyReleaseEvent(Colour.BLUE, piece));
 
-        assertEquals("blue piece B1 is movement-restricted and has rolled three consecutively. "
+        assertEquals("[BLUE] piece B1 is movement-restricted and has rolled three consecutively. "
             + "Teleporting piece B1 to base.\n", output());
     }
 }

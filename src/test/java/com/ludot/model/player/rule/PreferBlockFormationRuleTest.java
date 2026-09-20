@@ -30,7 +30,7 @@ public class PreferBlockFormationRuleTest
             new Piece(Colour.GREEN, (byte) 2),
             new Piece(Colour.GREEN, (byte) 3),
             new Piece(Colour.GREEN, (byte) 4));
-        pieces.forEach(piece -> piece.changeDirection(Direction.CLOCKWISE));
+        pieces.forEach(piece -> piece.setDirection(Direction.CLOCKWISE));
         return pieces;
     }
 

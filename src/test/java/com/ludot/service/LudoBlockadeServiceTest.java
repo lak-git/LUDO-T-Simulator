@@ -33,7 +33,7 @@ public class LudoBlockadeServiceTest
     private static Piece piece(Colour colour, byte index, Direction direction)
     {
         Piece piece = new Piece(colour, index);
-        piece.changeDirection(direction);
+        piece.setDirection(direction);
         return piece;
     }
 
@@ -69,7 +69,7 @@ public class LudoBlockadeServiceTest
         Blockade blockade = blockade(Colour.RED, Direction.CLOCKWISE, (byte) 1, (byte) 2, (byte) 3);
         board.place(blockade, new StandardPath((byte) 10));
 
-        MoveOutcome outcome = service.moveBlockade(blockade, (byte) 6, board, Colour.RED, false);
+        MoveOutcome outcome = service.moveBlockade(blockade, (byte) 6, board, false);
 
         assertEquals(new StandardPath((byte) 10), outcome.from());
         assertEquals(new StandardPath((byte) 8), outcome.to());
@@ -86,7 +86,7 @@ public class LudoBlockadeServiceTest
         Blockade blockade = blockade(Colour.RED, Direction.CLOCKWISE, (byte) 1, (byte) 2);
         board.place(blockade, new StandardPath((byte) 20));
 
-        MoveOutcome outcome = service.moveBlockade(blockade, (byte) 4, board, Colour.RED, true);
+        MoveOutcome outcome = service.moveBlockade(blockade, (byte) 4, board, true);
 
         assertEquals(new HomeStretch(Colour.RED, (byte) 1), outcome.to());
         assertSame(blockade, board.occupantAt(new HomeStretch(Colour.RED, (byte) 1)).get());
@@ -100,7 +100,7 @@ public class LudoBlockadeServiceTest
         Blockade blockade = blockade(Colour.RED, Direction.CLOCKWISE, (byte) 1, (byte) 2);
         board.place(blockade, new StandardPath((byte) 10));
 
-        MoveOutcome outcome = service.moveBlockade(blockade, (byte) 5, board, Colour.RED, false);
+        MoveOutcome outcome = service.moveBlockade(blockade, (byte) 5, board, false);
 
         assertEquals(new StandardPath((byte) 8), outcome.to());
     }
@@ -111,7 +111,7 @@ public class LudoBlockadeServiceTest
         Blockade blockade = blockade(Colour.RED, Direction.CLOCKWISE, (byte) 1, (byte) 2);
         board.place(blockade, new StandardPath((byte) 10));
 
-        MoveOutcome outcome = service.moveBlockade(blockade, (byte) 1, board, Colour.RED, false);
+        MoveOutcome outcome = service.moveBlockade(blockade, (byte) 1, board, false);
 
         assertNull(outcome.from());
         assertNull(outcome.to());
@@ -128,7 +128,7 @@ public class LudoBlockadeServiceTest
         // Cell 5: CW to approach 20 = 15+6 = 21; CCW = (5-20) mod 52 + 6 = 43 -> CCW wins.
         board.place(blockade, new StandardPath((byte) 5));
 
-        MoveOutcome outcome = service.moveBlockade(blockade, (byte) 4, board, Colour.RED, false);
+        MoveOutcome outcome = service.moveBlockade(blockade, (byte) 4, board, false);
 
         // 2 steps CCW from 5 -> 3.
         assertEquals(new StandardPath((byte) 3), outcome.to());
@@ -143,7 +143,7 @@ public class LudoBlockadeServiceTest
         Piece own = piece(Colour.RED, (byte) 3, Direction.CLOCKWISE);
         board.place(own, new StandardPath((byte) 8));
 
-        MoveOutcome outcome = service.moveBlockade(mover, (byte) 4, board, Colour.RED, false);
+        MoveOutcome outcome = service.moveBlockade(mover, (byte) 4, board, false);
 
         assertTrue(outcome.blockadeFormed().isPresent());
         Blockade merged = outcome.blockadeFormed().get();
@@ -160,7 +160,7 @@ public class LudoBlockadeServiceTest
         Piece victim = piece(Colour.GREEN, (byte) 1, Direction.CLOCKWISE);
         board.place(victim, new StandardPath((byte) 8));
 
-        MoveOutcome outcome = service.moveBlockade(mover, (byte) 4, board, Colour.RED, false);
+        MoveOutcome outcome = service.moveBlockade(mover, (byte) 4, board, false);
 
         assertSame(victim, outcome.captured().get());
         assertNull(victim.direction());
@@ -181,7 +181,7 @@ public class LudoBlockadeServiceTest
         Blockade target = blockade(Colour.GREEN, Direction.CLOCKWISE, (byte) 1, (byte) 2);
         board.place(target, new StandardPath((byte) 8));
 
-        MoveOutcome outcome = service.moveBlockade(mover, (byte) 4, board, Colour.RED, false);
+        MoveOutcome outcome = service.moveBlockade(mover, (byte) 4, board, false);
 
         // T-8: the equal-size target is captured; every participant counts a capture.
         assertSame(target, outcome.capturedBlockade().get());
@@ -207,7 +207,7 @@ public class LudoBlockadeServiceTest
         board.place(blocker, new StandardPath((byte) 8));
 
         // 6/2 = 3 steps CCW: 9, then 8 (blocked) -> partial to 9.
-        MoveOutcome outcome = service.moveBlockade(mover, (byte) 6, board, Colour.RED, false);
+        MoveOutcome outcome = service.moveBlockade(mover, (byte) 6, board, false);
 
         assertEquals(new StandardPath((byte) 9), outcome.to());
         assertSame(mover, board.occupantAt(new StandardPath((byte) 9)).get());

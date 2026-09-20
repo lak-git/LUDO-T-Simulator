@@ -17,7 +17,7 @@ import com.ludot.model.player.AIPlayer;
 import com.ludot.model.player.Player;
 import com.ludot.model.player.TurnContext;
 import com.ludot.model.player.action.AdvancePiece;
-import com.ludot.model.player.action.MoveFrombase;
+import com.ludot.model.player.action.MoveFromBase;
 import com.ludot.model.player.action.NoLegalMove;
 import com.ludot.model.player.action.PlayerAction;
 import com.ludot.model.player.strategy.BlueStrategy;
@@ -34,7 +34,7 @@ public class CyclicPieceSelectionRuleTest
             new Piece(Colour.BLUE, (byte) 2),
             new Piece(Colour.BLUE, (byte) 3),
             new Piece(Colour.BLUE, (byte) 4));
-        pieces.forEach(piece -> piece.changeDirection(Direction.CLOCKWISE));
+        pieces.forEach(piece -> piece.setDirection(Direction.CLOCKWISE));
         return pieces;
     }
 
@@ -84,7 +84,7 @@ public class CyclicPieceSelectionRuleTest
 
         // Cursor was not advanced: the next scan starts at B1 again, then exits B2.
         PlayerAction exit = rule.apply(new TurnContext((byte) 6, player, board));
-        assertEquals(new MoveFrombase(pieces.get(1)), exit);
+        assertEquals(new MoveFromBase(pieces.get(1)), exit);
     }
 
     @Test
@@ -98,8 +98,8 @@ public class CyclicPieceSelectionRuleTest
 
         // Scanning from slot 2 (B3): B3 exits on the six, not B1.
         PlayerAction exit = rule.apply(new TurnContext((byte) 6, player, board));
-        assertEquals(new MoveFrombase(pieces.get(2)), exit);
-        assertSame(pieces.get(2), ((MoveFrombase) exit).piece());
+        assertEquals(new MoveFromBase(pieces.get(2)), exit);
+        assertSame(pieces.get(2), ((MoveFromBase) exit).piece());
     }
 
     @Test
@@ -129,10 +129,10 @@ public class CyclicPieceSelectionRuleTest
     {
         FourPlayerBoard board = new FourPlayerBoard();
         List<Piece> pieces = bluePieces();
-        pieces.forEach(piece -> piece.changeDirection(Direction.COUNTERCLOCKWISE));
+        pieces.forEach(piece -> piece.setDirection(Direction.COUNTERCLOCKWISE));
         // Mystery cell at 13: B1 (10 CCW, roll 3 -> 7) misses it; B2 (16 CCW,
         // roll 3 -> 13) lands on it -> B2 is preferred over the earlier B1.
-        board.updateMysteryCell(new com.ludot.model.board.cell.MysteryCell(
+        board.setMysteryCell(new com.ludot.model.board.cell.MysteryCell(
             new StandardPath((byte) 13), (byte) 4));
         board.place(pieces.get(0), new StandardPath((byte) 10));
         board.place(pieces.get(1), new StandardPath((byte) 16));
@@ -152,7 +152,7 @@ public class CyclicPieceSelectionRuleTest
         List<Piece> pieces = bluePieces();
         // Mystery cell at 13: B1 (10 CW, roll 3 -> 13) lands on it; B2 (24 CW,
         // roll 3 -> 27) avoids it -> B2 is preferred over the earlier B1.
-        board.updateMysteryCell(new com.ludot.model.board.cell.MysteryCell(
+        board.setMysteryCell(new com.ludot.model.board.cell.MysteryCell(
             new StandardPath((byte) 13), (byte) 4));
         board.place(pieces.get(0), new StandardPath((byte) 10));
         board.place(pieces.get(1), new StandardPath((byte) 24));
@@ -172,7 +172,7 @@ public class CyclicPieceSelectionRuleTest
         List<Piece> pieces = bluePieces();
         // B1 (10 CW, roll 3 -> 13) is the ONLY movable piece and lands on the
         // mystery cell: the preference is a ranking, never a reason to refuse.
-        board.updateMysteryCell(new com.ludot.model.board.cell.MysteryCell(
+        board.setMysteryCell(new com.ludot.model.board.cell.MysteryCell(
             new StandardPath((byte) 13), (byte) 4));
         board.place(pieces.get(0), new StandardPath((byte) 10));
 

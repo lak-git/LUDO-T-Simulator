@@ -22,10 +22,10 @@ public class EnergizedTest
     {
         Energized energized = new Energized();
 
-        EffectState afterOne = energized.afterTurnsElapsed();
-        EffectState afterTwo = afterOne.afterTurnsElapsed();
-        EffectState afterThree = afterTwo.afterTurnsElapsed();
-        EffectState afterFour = afterThree.afterTurnsElapsed();
+        EffectState afterOne = energized.advanceTurn();
+        EffectState afterTwo = afterOne.advanceTurn();
+        EffectState afterThree = afterTwo.advanceTurn();
+        EffectState afterFour = afterThree.advanceTurn();
 
         assertSame(energized, afterOne);
         assertSame(energized, afterTwo);

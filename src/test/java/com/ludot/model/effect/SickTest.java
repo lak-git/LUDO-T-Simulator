@@ -23,10 +23,10 @@ public class SickTest
     {
         Sick sick = new Sick();
 
-        EffectState afterOne = sick.afterTurnsElapsed();
-        EffectState afterTwo = afterOne.afterTurnsElapsed();
-        EffectState afterThree = afterTwo.afterTurnsElapsed();
-        EffectState afterFour = afterThree.afterTurnsElapsed();
+        EffectState afterOne = sick.advanceTurn();
+        EffectState afterTwo = afterOne.advanceTurn();
+        EffectState afterThree = afterTwo.advanceTurn();
+        EffectState afterFour = afterThree.advanceTurn();
 
         assertSame(sick, afterOne);
         assertSame(sick, afterTwo);

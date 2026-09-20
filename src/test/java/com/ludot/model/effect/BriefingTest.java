@@ -85,10 +85,10 @@ public class BriefingTest
     {
         Briefing briefing = new Briefing();
 
-        EffectState afterOne = briefing.afterTurnsElapsed();
-        EffectState afterTwo = afterOne.afterTurnsElapsed();
-        EffectState afterThree = afterTwo.afterTurnsElapsed();
-        EffectState afterFour = afterThree.afterTurnsElapsed();
+        EffectState afterOne = briefing.advanceTurn();
+        EffectState afterTwo = afterOne.advanceTurn();
+        EffectState afterThree = afterTwo.advanceTurn();
+        EffectState afterFour = afterThree.advanceTurn();
 
         assertSame(briefing, afterOne);
         assertSame(briefing, afterTwo);
@@ -105,6 +105,6 @@ public class BriefingTest
         briefing.observeRoll((byte) 3);
         briefing.observeRoll((byte) 3);
 
-        assertTrue(briefing.afterTurnsElapsed() instanceof Normal);
+        assertTrue(briefing.advanceTurn() instanceof Normal);
     }
 }

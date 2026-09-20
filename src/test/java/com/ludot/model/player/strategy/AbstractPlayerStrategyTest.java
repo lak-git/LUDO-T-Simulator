@@ -15,7 +15,7 @@ import com.ludot.model.player.AIPlayer;
 import com.ludot.model.player.Player;
 import com.ludot.model.player.TurnContext;
 import com.ludot.model.player.action.AdvancePiece;
-import com.ludot.model.player.action.MoveFrombase;
+import com.ludot.model.player.action.MoveFromBase;
 import com.ludot.model.player.action.NoLegalMove;
 import com.ludot.model.player.action.PlayerAction;
 import com.ludot.model.player.rule.PriorityRule;
@@ -42,7 +42,7 @@ public class AbstractPlayerStrategyTest
             new Piece(Colour.RED, (byte) 2),
             new Piece(Colour.RED, (byte) 3),
             new Piece(Colour.RED, (byte) 4));
-        pieces.forEach(piece -> piece.changeDirection(Direction.CLOCKWISE));
+        pieces.forEach(piece -> piece.setDirection(Direction.CLOCKWISE));
         return pieces;
     }
 
@@ -73,7 +73,7 @@ public class AbstractPlayerStrategyTest
 
         PlayerAction action = player.decide(new TurnContext((byte) 6, player, board));
 
-        assertEquals(new MoveFrombase(pieces.get(1)), action);
+        assertEquals(new MoveFromBase(pieces.get(1)), action);
     }
 
     @Test

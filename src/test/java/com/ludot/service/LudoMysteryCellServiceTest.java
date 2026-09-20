@@ -39,7 +39,7 @@ import com.ludot.utils.random.DefaultRNG;
  *     empty one).</li>
  * <li>No-consecutive-same-cell: the respawn draw hits lastSpawn and retries.</li>
  * <li>Decrement + respawn after four rounds; respawn excludes lastSpawn.</li>
- * <li>No active cell in the onRoundElapsed result when nothing spawned.</li>
+ * <li>No active cell in the spawnedThisRound result when nothing spawned.</li>
  * <li>Teleport resolution for each of the six targets (seeded RNG):
  *     destination placed / block formed / blockade joined / opponent captured /
  *     opponent blockade cancels; BASE is a full T-9 reset; the teleport never
@@ -52,7 +52,7 @@ public class LudoMysteryCellServiceTest
     private static Piece piece(Colour colour, byte index, Direction direction)
     {
         Piece piece = new Piece(colour, index);
-        piece.changeDirection(direction);
+        piece.setDirection(direction);
         return piece;
     }
 
@@ -67,8 +67,15 @@ public class LudoMysteryCellServiceTest
     private static FourPlayerBoard boardWithMysteryAt(int cell)
     {
         FourPlayerBoard board = new FourPlayerBoard();
-        board.updateMysteryCell(new MysteryCell(new StandardPath((byte) cell), (byte) 4));
+        board.setMysteryCell(new MysteryCell(new StandardPath((byte) cell), (byte) 4));
         return board;
+    }
+
+    /** Advances the clock one round and returns the spawn produced by that round. */
+    private static Optional<MysteryCell> advance(LudoMysteryCellService service, FourPlayerBoard board)
+    {
+        service.advanceClock(board);
+        return service.spawnedThisRound();
     }
 
     // ---------------------------------------------------------------- T-10 clock
@@ -80,11 +87,11 @@ public class LudoMysteryCellServiceTest
         LudoMysteryCellService service = new LudoMysteryCellService(new DefaultRNG(1L));
 
         // Round 1: the clock starts (a piece is on the path); no spawn yet.
-        assertTrue(service.onRoundElapsed(board).isEmpty());
+        assertTrue(advance(service, board).isEmpty());
         assertNull(board.currentMysteryCell());
 
         // Round 2: the two-round delay has passed -> first spawn.
-        Optional<MysteryCell> spawned = service.onRoundElapsed(board);
+        Optional<MysteryCell> spawned = advance(service, board);
         assertTrue(spawned.isPresent());
         assertEquals(4, spawned.get().roundsRemaining());
         assertEquals(spawned.get(), board.currentMysteryCell());
@@ -97,21 +104,21 @@ public class LudoMysteryCellServiceTest
         LudoMysteryCellService service = new LudoMysteryCellService(new DefaultRNG(1L));
 
         // Empty board: nothing happens.
-        assertTrue(service.onRoundElapsed(board).isEmpty());
-        assertTrue(service.onRoundElapsed(board).isEmpty());
+        assertTrue(advance(service, board).isEmpty());
+        assertTrue(advance(service, board).isEmpty());
 
         // A home-stretch piece does not start the clock either.
         Piece stretchPiece = piece(Colour.RED, (byte) 1, Direction.CLOCKWISE);
         board.place(stretchPiece, new HomeStretch(Colour.RED, (byte) 0));
-        assertTrue(service.onRoundElapsed(board).isEmpty());
-        assertTrue(service.onRoundElapsed(board).isEmpty());
+        assertTrue(advance(service, board).isEmpty());
+        assertTrue(advance(service, board).isEmpty());
         assertNull(board.currentMysteryCell());
 
         // Only a standard-path piece starts the clock: two more rounds, then spawn.
         Piece ringPiece = piece(Colour.RED, (byte) 2, Direction.CLOCKWISE);
         board.place(ringPiece, new StandardPath((byte) 10));
-        assertTrue(service.onRoundElapsed(board).isEmpty());
-        assertTrue(service.onRoundElapsed(board).isPresent());
+        assertTrue(advance(service, board).isEmpty());
+        assertTrue(advance(service, board).isPresent());
     }
 
     @Test
@@ -121,8 +128,8 @@ public class LudoMysteryCellServiceTest
         // Seed 4510: first draw 10 (occupied by red -> retry), second draw 3 (empty).
         LudoMysteryCellService service = new LudoMysteryCellService(new DefaultRNG(4510L));
 
-        service.onRoundElapsed(board); // clock starts
-        Optional<MysteryCell> spawned = service.onRoundElapsed(board);
+        advance(service, board); // clock starts
+        Optional<MysteryCell> spawned = advance(service, board);
 
         assertTrue(spawned.isPresent());
         assertEquals(new StandardPath((byte) 3), spawned.get().position());
@@ -137,8 +144,8 @@ public class LudoMysteryCellServiceTest
         // consecutive rule) and retries with 7.
         LudoMysteryCellService service = new LudoMysteryCellService(new DefaultRNG(94421L));
 
-        service.onRoundElapsed(board); // round 1: clock starts
-        Optional<MysteryCell> spawned = service.onRoundElapsed(board); // round 2: spawn at 5
+        advance(service, board); // round 1: clock starts
+        Optional<MysteryCell> spawned = advance(service, board); // round 2: spawn at 5
         assertTrue(spawned.isPresent());
         assertEquals(new StandardPath((byte) 5), spawned.get().position());
         assertEquals(4, spawned.get().roundsRemaining());
@@ -146,13 +153,13 @@ public class LudoMysteryCellServiceTest
         // Rounds 3-5: decrement, no spawn, no result.
         for (byte expectedRemaining : new byte[] { 3, 2, 1 })
         {
-            assertTrue(service.onRoundElapsed(board).isEmpty());
+            assertTrue(advance(service, board).isEmpty());
             assertEquals(new StandardPath((byte) 5), board.currentMysteryCell().position());
             assertEquals(expectedRemaining, board.currentMysteryCell().roundsRemaining());
         }
 
         // Round 6: expiry respawns; the same-cell draw (5) is rejected and 7 is used.
-        Optional<MysteryCell> respawned = service.onRoundElapsed(board);
+        Optional<MysteryCell> respawned = advance(service, board);
         assertTrue(respawned.isPresent());
         assertEquals(new StandardPath((byte) 7), respawned.get().position());
         assertEquals(4, respawned.get().roundsRemaining());
@@ -165,12 +172,12 @@ public class LudoMysteryCellServiceTest
         FourPlayerBoard board = boardWithRedAt(10);
         LudoMysteryCellService service = new LudoMysteryCellService(new DefaultRNG(1L));
 
-        assertTrue(service.onRoundElapsed(board).isEmpty()); // round 1
-        assertTrue(service.onRoundElapsed(board).isPresent()); // round 2: spawn
+        assertTrue(advance(service, board).isEmpty()); // round 1
+        assertTrue(advance(service, board).isPresent()); // round 2: spawn
         // Round 3: only a decrement; the result must stay empty.
-        assertTrue(service.onRoundElapsed(board).isEmpty());
-        assertTrue(service.onRoundElapsed(board).isEmpty());
-        assertTrue(service.onRoundElapsed(board).isEmpty());
+        assertTrue(advance(service, board).isEmpty());
+        assertTrue(advance(service, board).isEmpty());
+        assertTrue(advance(service, board).isEmpty());
     }
 
     // ------------------------------------------------------- T-11..T-15 teleports

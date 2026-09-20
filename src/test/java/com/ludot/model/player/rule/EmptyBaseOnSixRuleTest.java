@@ -14,7 +14,7 @@ import com.ludot.model.piece.Piece;
 import com.ludot.model.player.AIPlayer;
 import com.ludot.model.player.Player;
 import com.ludot.model.player.TurnContext;
-import com.ludot.model.player.action.MoveFrombase;
+import com.ludot.model.player.action.MoveFromBase;
 import com.ludot.model.player.action.PlayerAction;
 import com.ludot.model.player.strategy.RedStrategy;
 import com.ludot.model.position.StandardPath;
@@ -39,8 +39,8 @@ public class EmptyBaseOnSixRuleTest
 
         assertTrue(rule.isApplicable(context));
         PlayerAction action = rule.apply(context);
-        assertEquals(new MoveFrombase(pieces.get(0)), action);
-        assertSame(pieces.get(0), ((MoveFrombase) action).piece());
+        assertEquals(new MoveFromBase(pieces.get(0)), action);
+        assertSame(pieces.get(0), ((MoveFromBase) action).piece());
     }
 
     @Test
