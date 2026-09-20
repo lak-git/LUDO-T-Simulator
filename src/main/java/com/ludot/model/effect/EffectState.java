@@ -12,7 +12,7 @@ public interface EffectState
 
     public boolean canMove();
 
-    public EffectState afterTurnsElapsed();
+    public EffectState advanceTurn();
 
     /**
      * Per-player-roll observation hook: called exactly once per owner turn by

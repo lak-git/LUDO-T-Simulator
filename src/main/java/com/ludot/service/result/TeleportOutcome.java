@@ -44,6 +44,13 @@ public class TeleportOutcome
         this.capturedVictim = capturedVictim;
     }
 
+    /** A cancelled teleport: empty targets, nothing applied, board untouched. */
+    public static TeleportOutcome cancelled()
+    {
+        return new TeleportOutcome(List.of(), Optional.empty(), Optional.empty(),
+            false, false, Optional.empty());
+    }
+
     /** Ordered teleport hops; EMPTY when the teleport was cancelled. */
     public List<Teleportation> targets()
     {

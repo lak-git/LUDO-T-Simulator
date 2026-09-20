@@ -8,22 +8,26 @@ public class Energized implements EffectState
     private byte turnsRemaining;
 
 
-    public Energized(){
+    public Energized()
+    {
         this.turnsRemaining = EffectConstants.ENERGIZED_DURATION_TURNS;
     }
 
     @Override
-    public byte adjustRoll(byte roll){
+    public byte adjustRoll(byte roll)
+    {
         return (byte) (roll * 2);
     }
 
     @Override
-    public boolean canMove(){
+    public boolean canMove()
+    {
         return true;
     }
 
     @Override
-    public EffectState afterTurnsElapsed(){
+    public EffectState advanceTurn()
+    {
         turnsRemaining--;
         return turnsRemaining > 0 ? this : new Normal();
     }

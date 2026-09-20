@@ -37,7 +37,7 @@ public final class Blockade implements Movable
         return direction;
     }
 
-    public void changeDirection(Direction direction)
+    public void setDirection(Direction direction)
     {
         this.direction = direction;
     }

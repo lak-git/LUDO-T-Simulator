@@ -3,6 +3,7 @@ package com.ludot.model.player.strategy;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.BiFunction;
 import com.ludot.config.constant.BlockadeConstants;
 import com.ludot.config.constant.BoardConstants;
 import com.ludot.config.constant.DiceConstants;
@@ -15,7 +16,7 @@ import com.ludot.model.piece.Piece;
 import com.ludot.model.player.Player;
 import com.ludot.model.player.TurnContext;
 import com.ludot.model.player.action.AdvancePiece;
-import com.ludot.model.player.action.MoveFrombase;
+import com.ludot.model.player.action.MoveFromBase;
 import com.ludot.model.player.action.NoLegalMove;
 import com.ludot.model.player.action.PlayerAction;
 import com.ludot.model.player.rule.PriorityRule;
@@ -72,53 +73,13 @@ public abstract class AbstractPlayerStrategy implements PlayerStrategy
             }
         }
 
-        for (Piece piece : singles)
+        PlayerAction advance = firstAdvanceWhere(singles, context, (p, s) -> fullLegalDestination(board, p, s));
+        if (advance == null) advance = firstAdvanceWhere(singles, context, (p, s) -> partialDestination(board, p, s));
+        if (advance == null) advance = firstAdvanceWhere(members, context, (p, s) -> fullLegalDestination(board, p, s));
+        if (advance == null) advance = firstAdvanceWhere(members, context, (p, s) -> partialDestination(board, p, s));
+        if (advance != null)
         {
-            byte steps = adjustedSteps(piece, context.roll());
-            if (steps == 0)
-            {
-                continue;
-            }
-            if (fullLegalDestination(board, piece, steps).isPresent())
-            {
-                return new AdvancePiece(piece, context.roll());
-            }
-        }
-        for (Piece piece : singles)
-        {
-            byte steps = adjustedSteps(piece, context.roll());
-            if (steps == 0)
-            {
-                continue;
-            }
-            if (partialDestination(board, piece, steps).isPresent())
-            {
-                return new AdvancePiece(piece, context.roll());
-            }
-        }
-        for (Piece piece : members)
-        {
-            byte steps = adjustedSteps(piece, context.roll());
-            if (steps == 0)
-            {
-                continue;
-            }
-            if (fullLegalDestination(board, piece, steps).isPresent())
-            {
-                return new AdvancePiece(piece, context.roll());
-            }
-        }
-        for (Piece piece : members)
-        {
-            byte steps = adjustedSteps(piece, context.roll());
-            if (steps == 0)
-            {
-                continue;
-            }
-            if (partialDestination(board, piece, steps).isPresent())
-            {
-                return new AdvancePiece(piece, context.roll());
-            }
+            return advance;
         }
 
         if (context.roll() == DiceConstants.VALUE_TO_LEAVE_BASE
@@ -128,11 +89,26 @@ public abstract class AbstractPlayerStrategy implements PlayerStrategy
             {
                 if (board.positionOf(piece).isEmpty() && !board.isAtHome(piece))
                 {
-                    return new MoveFrombase(piece);
+                    return new MoveFromBase(piece);
                 }
             }
         }
         return new NoLegalMove();
+    }
+
+    /** The first piece whose {@code destination} is present, or null when none advances. */
+    private static PlayerAction firstAdvanceWhere(List<Piece> pieces, TurnContext context,
+                                                  BiFunction<Piece, Byte, Optional<BoardPosition>> destination)
+    {
+        for (Piece piece : pieces)
+        {
+            byte steps = adjustedSteps(piece, context.roll());
+            if (steps != 0 && destination.apply(piece, steps).isPresent())
+            {
+                return new AdvancePiece(piece, context.roll());
+            }
+        }
+        return null;
     }
 
     // ------------------------------------------------- shared movement helpers
@@ -168,7 +144,7 @@ public abstract class AbstractPlayerStrategy implements PlayerStrategy
      * reach after {@code steps} cells, with ring continuation when the gate
      * rejects stretch entry. Ignores occupancy.
      */
-    public static Optional<BoardPosition> resolvedGeometry(ROBoard board, Piece piece, byte steps)
+    public static Optional<BoardPosition> predictedDestination(ROBoard board, Piece piece, byte steps)
     {
         Optional<BoardPosition> from = board.positionOf(piece);
         if (from.isEmpty() || piece.direction() == null)
@@ -192,7 +168,7 @@ public abstract class AbstractPlayerStrategy implements PlayerStrategy
             // The gate only guards the ring->stretch transition; stretch moves are one-way.
             if (!enterOk && from.get() instanceof StandardPath)
             {
-                return Optional.of(ringContinuation(from.get(), steps, piece.direction()));
+                return Optional.of(board.ringContinuation(from.get(), steps, piece.direction()));
             }
         }
         return destination;
@@ -210,7 +186,7 @@ public abstract class AbstractPlayerStrategy implements PlayerStrategy
         {
             return Optional.empty();
         }
-        Optional<BoardPosition> resolved = resolvedGeometry(board, piece, steps);
+        Optional<BoardPosition> resolved = predictedDestination(board, piece, steps);
         if (resolved.isEmpty())
         {
             return Optional.empty();
@@ -259,7 +235,6 @@ public abstract class AbstractPlayerStrategy implements PlayerStrategy
                 if (occupant.isPresent() && occupant.get() instanceof Blockade blockade
                     && blockade.occupants().get(0).colour != piece.colour)
                 {
-                    // A blockade in the adjacent cell leaves no room to move: no partial.
                     if (k == 1)
                     {
                         return Optional.empty();
@@ -300,13 +275,6 @@ public abstract class AbstractPlayerStrategy implements PlayerStrategy
         Optional<Movable> occupant = board.occupantAt(board.xCellFor(colour));
         return occupant.isPresent() && occupant.get() instanceof Blockade blockade
             && blockade.occupants().get(0).colour != colour;
-    }
-
-    /** The cell reached by {@code steps} cells if the home stretch did not exist. */
-    public static BoardPosition ringContinuation(BoardPosition from, int steps, Direction direction)
-    {
-        int i = ((StandardPath) from).cellIndex();
-        return new StandardPath((byte) safeMod(direction == Direction.CLOCKWISE ? i + steps : i - steps));
     }
 
     /**
@@ -351,31 +319,23 @@ public abstract class AbstractPlayerStrategy implements PlayerStrategy
     }
 
     /**
-     * T-4 direction: the direction of the member with the longest remaining
-     * geometric distance to home; tie -> CLOCKWISE.
-     */
-    public static Direction blockadeDirection(Blockade blockade, ROBoard board)
-    {
-        Colour colour = blockade.occupants().get(0).colour;
-        Optional<BoardPosition> position = board.positionOf(blockade.occupants().get(0));
-        if (position.isEmpty() || !(position.get() instanceof StandardPath path))
-        {
-            return Direction.CLOCKWISE;
-        }
-        int i = path.cellIndex();
-        int approach = ((StandardPath) board.approachCellFor(colour)).cellIndex();
-        int clockwiseDistance = safeMod(approach - i) + BoardConstants.HOME_STRETCH_LENGTH + 1;
-        int counterDistance = safeMod(i - approach) + BoardConstants.HOME_STRETCH_LENGTH + 1;
-        return clockwiseDistance >= counterDistance ? Direction.CLOCKWISE : Direction.COUNTERCLOCKWISE;
-    }
-
-    /**
      * Full legal T-4 blockade move destination: steps = roll / size must be > 0,
      * the path must be clear of opponent blockades, and the landing must be
      * legal (own pieces merge, an opponent single or equal-size blockade is
      * captured). Empty when the move is impossible or blocked.
      */
     public static Optional<BoardPosition> blockadeMoveDestination(ROBoard board, Blockade blockade, byte roll)
+    {
+        Optional<BoardPosition> resolved = blockadeMoveGeometry(board, blockade, roll);
+        if (resolved.isEmpty())
+        {
+            return Optional.empty();
+        }
+        return blockadeMoveLanding(board, blockade, resolved.get());
+    }
+
+    /** Geometry + T-7 gate + opponent-blockade path walk for a blockade move. */
+    private static Optional<BoardPosition> blockadeMoveGeometry(ROBoard board, Blockade blockade, byte roll)
     {
         if (blockade.size() < BlockadeConstants.MIN_BLOCKADE_SIZE)
         {
@@ -392,7 +352,7 @@ public abstract class AbstractPlayerStrategy implements PlayerStrategy
             return Optional.empty();
         }
         Colour colour = blockade.occupants().get(0).colour;
-        Direction direction = blockadeDirection(blockade, board);
+        Direction direction = board.blockadeDirection(blockade);
         Optional<BoardPosition> destination = board.destinationAfter(from.get(), steps, direction, colour);
         if (destination.isEmpty())
         {
@@ -407,7 +367,7 @@ public abstract class AbstractPlayerStrategy implements PlayerStrategy
             boolean allCaptured = blockade.occupants().stream().allMatch(Piece::hasCaptured);
             if (!allCaptured)
             {
-                resolved = ringContinuation(from.get(), steps, direction);
+                resolved = board.ringContinuation(from.get(), steps, direction);
             }
         }
         if (from.get() instanceof StandardPath path)
@@ -425,8 +385,19 @@ public abstract class AbstractPlayerStrategy implements PlayerStrategy
                 }
             }
         }
+        return Optional.of(resolved);
+    }
+
+    /** Landing legality for a blockade move: own blockade merges, equal-size opponent captures (T-8). */
+    private static Optional<BoardPosition> blockadeMoveLanding(ROBoard board, Blockade blockade, BoardPosition resolved)
+    {
+        Colour colour = blockade.occupants().get(0).colour;
         Optional<Movable> occupant = board.occupantAt(resolved);
-        if (occupant.isPresent() && occupant.get() instanceof Blockade b)
+        if (occupant.isEmpty())
+        {
+            return Optional.of(resolved);
+        }
+        if (occupant.get() instanceof Blockade b)
         {
             if (b.occupants().get(0).colour == colour)
             {

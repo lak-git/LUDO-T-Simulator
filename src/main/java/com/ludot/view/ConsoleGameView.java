@@ -18,6 +18,7 @@ import com.ludot.model.position.BoardPosition;
 import com.ludot.model.position.Home;
 import com.ludot.model.position.HomeStretch;
 import com.ludot.model.position.StandardPath;
+import com.ludot.service.result.TeleportOutcome;
 import com.ludot.view.observer.BlockadeBrokenEvent;
 import com.ludot.view.observer.BlockadeCapturedEvent;
 import com.ludot.view.observer.BlockadeFormedEvent;
@@ -39,6 +40,7 @@ import com.ludot.view.observer.PlayerAnnouncedEvent;
 import com.ludot.view.observer.PlayerWonEvent;
 import com.ludot.view.observer.RollOffResultEvent;
 import com.ludot.view.observer.RollOffRollEvent;
+import com.ludot.view.observer.RoundCompletedEvent;
 import com.ludot.view.observer.RoundStatusEvent;
 
 
@@ -47,6 +49,11 @@ import com.ludot.view.observer.RoundStatusEvent;
  * an exhaustive pattern-matching switch over the sealed GameEvent hierarchy.
  * The coin/blockade templates were invented in the Section-3.1 style (flagged
  * in the report): the assignment defines none.
+ *
+ * <p>This class carries a user-directed final formatting deviation from the
+ * Section-3.1 wording: players render as {@code [COLOUR]} (uppercase, bracketed)
+ * rather than as "the red player", and a per-round
+ * {@code end of turn <n>} separator is printed after each round's statuses.</p>
  */
 public class ConsoleGameView implements GameEventListener
 {
@@ -65,36 +72,35 @@ public class ConsoleGameView implements GameEventListener
         {
             case PlayerAnnouncedEvent e ->
             {
-                String name = colourName(e.colour());
                 String initial = initial(e.colour());
-                out.printf("The %s player has four (04) pieces named %s1, %s2, %s3, and %s4.%n",
-                    name, initial, initial, initial, initial);
+                out.printf("%s has four (04) pieces named %s1, %s2, %s3, and %s4.%n",
+                    playerLabel(e.colour()), initial, initial, initial, initial);
             }
             case RollOffRollEvent e ->
             {
                 List<String> parts = new ArrayList<>();
                 for (int i = 0; i < e.order().size(); i++)
                 {
-                    parts.add(String.format("%s rolls %d", colourName(e.order().get(i)), e.values().get(i)));
+                    parts.add(String.format("%s rolls %d", playerLabel(e.order().get(i)), e.values().get(i)));
                 }
                 out.println(String.join(" ", parts));
             }
             case RollOffResultEvent e ->
             {
                 List<Colour> order = e.rotationOrder();
-                out.printf("%s player has the highest roll and will begin the game. "
+                out.printf("%s has the highest roll and will begin the game. "
                         + "The order of a single round is %s, %s, %s, and %s.%n",
-                    colourName(e.winner()), colourName(order.get(0)), colourName(order.get(1)),
-                    colourName(order.get(2)), colourName(order.get(3)));
+                    playerLabel(e.winner()), playerLabel(order.get(0)), playerLabel(order.get(1)),
+                    playerLabel(order.get(2)), playerLabel(order.get(3)));
             }
             case DiceRolledEvent e ->
-                out.printf("%s player rolled %d.%n", colourName(e.colour()), e.value());
+                out.printf("%s rolled %d.%n", playerLabel(e.colour()), e.value());
             case PieceMovedToStartEvent e ->
             {
-                out.printf("%s player moves piece %s to the starting point.%n",
-                    colourName(e.colour()), pieceName(e.piece()));
-                out.printf("%s player now has %d/4 on pieces on the board and %d/4 pieces on the base.%n",
-                    colourName(e.colour()), e.onBoard(), e.onBase());
+                out.printf("%s moves piece %s to the starting point.%n",
+                    playerLabel(e.colour()), pieceName(e.piece()));
+                out.printf("%s now has %d/4 on pieces on the board and %d/4 pieces on the base.%n",
+                    playerLabel(e.colour()), e.onBoard(), e.onBase());
             }
             case PieceAdvancedEvent e ->
             {
@@ -105,14 +111,14 @@ public class ConsoleGameView implements GameEventListener
                 if (oneWay)
                 {
                     out.printf("%s moves piece %s from location %s to %s by %d units.%n",
-                        colourName(e.colour()), pieceName(e.piece()), positionText(e.from()),
-                        positionText(e.to()), e.units());
+                        playerLabel(e.colour()), pieceName(e.piece()), positionName(e.from()),
+                        positionName(e.to()), e.units());
                 }
                 else
                 {
                     out.printf("%s moves piece %s from location %s to %s by %d units in %s direction.%n",
-                        colourName(e.colour()), pieceName(e.piece()), positionText(e.from()),
-                        positionText(e.to()), e.units(), directionName(e.direction()));
+                        playerLabel(e.colour()), pieceName(e.piece()), positionName(e.from()),
+                        positionName(e.to()), e.units(), directionName(e.direction()));
                 }
             }
             case PieceBlockedEvent e ->
@@ -120,8 +126,8 @@ public class ConsoleGameView implements GameEventListener
                 if (e.piece() != null && e.blockingPiece() != null)
                 {
                     out.printf("%s piece %s is blocked from moving from %s to %s by %s piece %s.%n",
-                        colourName(e.colour()), pieceName(e.piece()), positionText(e.from()),
-                        positionText(e.to()), colourName(e.blockingPiece().colour), pieceName(e.blockingPiece()));
+                        playerLabel(e.colour()), pieceName(e.piece()), positionName(e.from()),
+                        positionName(e.to()), playerLabel(e.blockingPiece().colour), pieceName(e.blockingPiece()));
                     if (e.partialTo() != null)
                     {
                         // T-3 partial move: the same prefix line as the ignore
@@ -129,13 +135,13 @@ public class ConsoleGameView implements GameEventListener
                         // assignment template shares the prefix for both variants).
                         out.printf("%s does not have other pieces in the board to move instead of the blocked piece. "
                                 + "Moved the piece to square %s which is the cell before the block.%n",
-                            colourName(e.colour()), positionText(e.partialTo()));
+                            playerLabel(e.colour()), positionName(e.partialTo()));
                     }
                     else
                     {
                         out.printf("%s does not have other pieces in the board to move instead of the blocked piece. "
                                 + "Ignoring the throw and moving on to the next player.%n",
-                            colourName(e.colour()));
+                            playerLabel(e.colour()));
                     }
                 }
                 else
@@ -144,135 +150,96 @@ public class ConsoleGameView implements GameEventListener
                     // or no blocking piece was identified: only the ignore line is printed.
                     out.printf("%s does not have other pieces in the board to move instead of the blocked piece. "
                             + "Ignoring the throw and moving on to the next player.%n",
-                        colourName(e.colour()));
+                        playerLabel(e.colour()));
                 }
             }
             case PieceCapturedEvent e ->
             {
                 out.printf("%s piece %s lands on square %s, captures %s piece %s, and returns it to the base.%n",
-                    colourName(e.capturerColour()), pieceName(e.capturer()), positionText(e.at()),
-                    colourName(e.capturedColour()), pieceName(e.captured()));
-                out.printf("%s player now has %d/4 on pieces on the board and %d/4 pieces on the base.%n",
-                    colourName(e.capturedColour()), e.capturedOnBoard(), e.capturedOnBase());
+                    playerLabel(e.capturerColour()), pieceName(e.capturer()), positionName(e.at()),
+                    playerLabel(e.capturedColour()), pieceName(e.captured()));
+                out.printf("%s now has %d/4 on pieces on the board and %d/4 pieces on the base.%n",
+                    playerLabel(e.capturedColour()), e.capturedOnBoard(), e.capturedOnBase());
             }
             case CoinTossedEvent e ->
-                out.printf("The coin is flipped by the %s player and the result is %s. "
+                out.printf("The coin is flipped by %s and the result is %s. "
                         + "Therefore, the piece moves in the %s direction.%n",
-                    colourName(e.colour()), e.side() == CoinSide.HEADS ? "heads" : "tails",
+                    playerLabel(e.colour()), e.side() == CoinSide.HEADS ? "heads" : "tails",
                     e.side() == CoinSide.HEADS ? "clockwise" : "counterclockwise");
             case BlockadeFormedEvent e ->
-                out.printf("The %s player forms a block with pieces %s at location %s.%n",
-                    colourName(e.colour()), pieceList(e.blockade().occupants()), positionText(e.at()));
+                out.printf("%s forms a block with pieces %s at location %s.%n",
+                    playerLabel(e.colour()), pieceList(e.blockade().occupants()), positionName(e.at()));
             case BlockadeMovedEvent e ->
             {
-                out.printf("%s player moves the block from location %s to %s by %d units in %s direction.%n",
-                    colourName(e.colour()), positionText(e.from()), positionText(e.to()),
+                out.printf("%s moves the block from location %s to %s by %d units in %s direction.%n",
+                    playerLabel(e.colour()), positionName(e.from()), positionName(e.to()),
                     e.units(), directionName(e.direction()));
                 for (Piece occupant : e.blockade().occupants())
                 {
                     out.printf("%s moves piece %s from location %s to %s by %d units in %s direction.%n",
-                        colourName(e.colour()), pieceName(occupant), positionText(e.from()),
-                        positionText(e.to()), e.units(), directionName(e.direction()));
+                        playerLabel(e.colour()), pieceName(occupant), positionName(e.from()),
+                        positionName(e.to()), e.units(), directionName(e.direction()));
                 }
             }
             case BlockadeCapturedEvent e ->
             {
-                out.printf("%s player's block captures the %s player's block at location %s "
+                out.printf("%s's block captures the %s's block at location %s "
                         + "and returns it to the base.%n",
-                    colourName(e.capturerColour()), colourName(e.capturedColour()), positionText(e.at()));
-                out.printf("%s player now has %d/4 on pieces on the board and %d/4 pieces on the base.%n",
-                    colourName(e.capturedColour()), e.capturedOnBoard(), e.capturedOnBase());
+                    playerLabel(e.capturerColour()), playerLabel(e.capturedColour()), positionName(e.at()));
+                out.printf("%s now has %d/4 on pieces on the board and %d/4 pieces on the base.%n",
+                    playerLabel(e.capturedColour()), e.capturedOnBoard(), e.capturedOnBase());
             }
             case BlockadeBrokenEvent e ->
             {
-                out.printf("%s player's block at location %s is broken%s.%n",
-                    colourName(e.colour()), positionText(e.at()), e.byForce() ? " by force" : "");
+                out.printf("%s's block at location %s is broken%s.%n",
+                    playerLabel(e.colour()), positionName(e.at()), e.byForce() ? " by force" : "");
                 // The leavers' movement lines are printed by the per-leaver
                 // PieceAdvancedEvents the engine publishes right after this event.
                 out.printf("Piece %s remains at location %s.%n",
-                    pieceName(e.stayer()), positionText(e.at()));
+                    pieceName(e.stayer()), positionName(e.at()));
             }
             case HomeGateOpenedEvent e ->
-                out.printf("The home gate opens for the %s player: no opponent pieces remain to capture.%n",
-                    colourName(e.colour()));
+                out.printf("The home gate opens for %s: no opponent pieces remain to capture.%n",
+                    playerLabel(e.colour()));
             case MysteryCellSpawnedEvent e ->
                 out.printf("A mystery cell has spawned in location %s and will be at this location "
                         + "for the next four rounds.%n",
-                    positionText(e.location()));
-            case PieceTeleportedEvent e ->
-            {
-                String location = e.triggeredReset() || e.finalPosition() == null
-                    ? "Base" : positionText(e.finalPosition());
-                out.printf("%s player lands on a mystery cell and is teleported to %s.%n",
-                    colourName(e.colour()), location);
-                for (int i = 0; i < e.targets().size(); i++)
-                {
-                    Teleportation target = e.targets().get(i);
-                    out.printf("%s piece %s teleported to %s.%n",
-                        colourName(e.colour()), pieceName(e.piece()), targetName(target));
-                    // [GAMMA, BETA]: the Beta hop prints the special line instead.
-                    if (target == Teleportation.GAMMA
-                        && i + 1 < e.targets().size()
-                        && e.targets().get(i + 1) == Teleportation.BETA)
-                    {
-                        out.printf("The %s piece %s is moving in a counterclockwise direction. "
-                                + "Teleporting to Beta from Gamma.%n",
-                            colourName(e.colour()), pieceName(e.piece()));
-                        i++;
-                    }
-                }
-                if (e.statusApplied().isPresent())
-                {
-                    EffectState effect = e.statusApplied().get();
-                    if (effect instanceof Energized)
-                    {
-                        out.printf("%s piece %s feels energized, and movement speed doubles.%n",
-                            colourName(e.colour()), pieceName(e.piece()));
-                    }
-                    else if (effect instanceof Sick)
-                    {
-                        out.printf("%s piece %s feels sick, and movement speed halves.%n",
-                            colourName(e.colour()), pieceName(e.piece()));
-                    }
-                    else if (effect instanceof Briefing)
-                    {
-                        out.printf("%s piece %s attends briefing and cannot move for four rounds.%n",
-                            colourName(e.colour()), pieceName(e.piece()));
-                    }
-                }
-                if (e.directionFlipped())
-                {
-                    out.printf("The %s piece %s, which was moving clockwise, "
-                            + "has changed to moving counterclockwise.%n",
-                        colourName(e.colour()), pieceName(e.piece()));
-                }
-            }
+                    positionName(e.location()));
+            case PieceTeleportedEvent e -> printTeleport(e);
             case BriefingEarlyReleaseEvent e ->
                 out.printf("%s piece %s is movement-restricted and has rolled three consecutively. "
                         + "Teleporting piece %s to base.%n",
-                    colourName(e.colour()), pieceName(e.piece()), pieceName(e.piece()));
+                    playerLabel(e.colour()), pieceName(e.piece()), pieceName(e.piece()));
             case RoundStatusEvent e ->
             {
                 // One event per player: the colour is carried by the statuses themselves.
                 Colour colour = e.statuses().isEmpty() ? Colour.RED : e.statuses().get(0).colour();
                 out.printf("============================ Location of pieces %s ============================%n",
-                    colourName(colour));
+                    playerLabel(colour));
                 for (PieceStatus status : e.statuses())
                 {
-                    out.printf("Piece %s -> %s.%n", pieceName(status.piece()), positionText(status.location()));
+                    out.printf("Piece %s -> %s.%n", pieceName(status.piece()), positionName(status.location()));
                 }
                 if (e.mysteryCell().isPresent())
                 {
                     out.printf("The mystery cell is at %s and will be at that location for the next %d values.%n",
-                        positionText(e.mysteryCell().get().position()), e.mysteryCell().get().roundsRemaining());
+                        positionName(e.mysteryCell().get().position()), e.mysteryCell().get().roundsRemaining());
                 }
             }
+            case RoundCompletedEvent e ->
+                out.printf("============================ end of turn %d ============================%n",
+                    e.roundNumber());
             case PlayerWonEvent e ->
-                out.printf("%s player wins!!!%n", colourName(e.colour()));
+                out.printf("%s wins!!!%n", playerLabel(e.colour()));
         }
     }
 
-    private String colourName(Colour colour)
+    private String playerLabel(Colour colour)
+    {
+        return "[" + colour.name() + "]";
+    }
+
+    private String locationColour(Colour colour)
     {
         return colour.name().toLowerCase();
     }
@@ -302,12 +269,62 @@ public class ConsoleGameView implements GameEventListener
             + " and " + names.get(names.size() - 1);
     }
 
-    private String positionText(BoardPosition position)
+    private void printTeleport(PieceTeleportedEvent event)
+    {
+        TeleportOutcome teleport = event.teleport();
+        String location = teleport.triggeredReset() || teleport.finalPosition().isEmpty()
+            ? "Base" : positionName(teleport.finalPosition().get());
+        out.printf("%s lands on a mystery cell and is teleported to %s.%n",
+            playerLabel(event.colour()), location);
+        for (int i = 0; i < teleport.targets().size(); i++)
+        {
+            Teleportation target = teleport.targets().get(i);
+            out.printf("%s piece %s teleported to %s.%n",
+                playerLabel(event.colour()), pieceName(event.piece()), targetName(target));
+            // [GAMMA, BETA]: the Beta hop prints the special line instead.
+            if (target == Teleportation.GAMMA
+                && i + 1 < teleport.targets().size()
+                && teleport.targets().get(i + 1) == Teleportation.BETA)
+            {
+                out.printf("The %s piece %s is moving in a counterclockwise direction. "
+                        + "Teleporting to Beta from Gamma.%n",
+                    playerLabel(event.colour()), pieceName(event.piece()));
+                i++;
+            }
+        }
+        if (teleport.statusApplied().isPresent())
+        {
+            EffectState effect = teleport.statusApplied().get();
+            if (effect instanceof Energized)
+            {
+                out.printf("%s piece %s feels energized, and movement speed doubles.%n",
+                    playerLabel(event.colour()), pieceName(event.piece()));
+            }
+            else if (effect instanceof Sick)
+            {
+                out.printf("%s piece %s feels sick, and movement speed halves.%n",
+                    playerLabel(event.colour()), pieceName(event.piece()));
+            }
+            else if (effect instanceof Briefing)
+            {
+                out.printf("%s piece %s attends briefing and cannot move for four rounds.%n",
+                    playerLabel(event.colour()), pieceName(event.piece()));
+            }
+        }
+        if (teleport.directionFlipped())
+        {
+            out.printf("The %s piece %s, which was moving clockwise, "
+                    + "has changed to moving counterclockwise.%n",
+                playerLabel(event.colour()), pieceName(event.piece()));
+        }
+    }
+
+    private String positionName(BoardPosition position)
     {
         return switch (position)
         {
             case StandardPath p -> String.valueOf(p.cellIndex());
-            case HomeStretch hs -> colourName(hs.colour()) + "homepath" + hs.offset();
+            case HomeStretch hs -> locationColour(hs.colour()) + "homepath" + hs.offset();
             case Base b -> "Base";
             case Home h -> "Home";
         };

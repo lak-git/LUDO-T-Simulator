@@ -40,7 +40,7 @@ Legend: 🔷 interface · 🔶 abstract class · ⬛ concrete class · 🔸 enum
 
 ### 2.2 Status effects (State pattern)
 
-- 🔷 **EffectState** — `boolean canMove(); byte adjustRoll(byte roll); EffectState afterTurnElapsed()`
+- 🔷 **EffectState** — `boolean canMove(); byte adjustRoll(byte roll); EffectState advanceTurn()`
 - ⬛ **Normal** — no-op passthrough
 - ⬛ **Energized** — holds `turnsRemaining`; doubles roll (T-12)
 - ⬛ **Sick** — holds `turnsRemaining`; halves roll via integer division (T-12)
@@ -63,12 +63,12 @@ Legend: 🔷 interface · 🔶 abstract class · ⬛ concrete class · 🔸 enum
 
 - ⬛ **Piece** implements Movable
   - Fields: `Colour colour; byte index (1–4); BoardPosition position; Direction direction; byte captureCount; EffectState state`
-  - Methods: `relocateTo(BoardPosition); resetToBase()` (T-9 full reset); `recordCapture(); changeDirection(Direction)` (T-14); `applyEffect(EffectState)`
+  - Methods: `relocateTo(BoardPosition); resetToBase()` (T-9 full reset); `recordCapture(); setDirection(Direction)` (T-1) + `flipDirection()` (T-14); `applyEffect(EffectState)`
 
 ### 2.5 Board
 
-- 🔷 **ROBoard** — query-only surface: `Optional<Movable> occupantAt(BoardPosition); BoardPosition xCellFor(Colour); BoardPosition approachCellFor(Colour); MysteryCell currentMysteryCell(); boolean isEmpty(BoardPosition)`
-- 🔷 **Board** extends ROBoard (ReadOnly Board) — adds mutation surface: `place(Piece, BoardPosition); clear(BoardPosition); updateMysteryCell(MysteryCell)`
+- 🔷 **ROBoard** — query-only surface: `Optional<Movable> occupantAt(BoardPosition); BoardPosition xCellFor(Colour); BoardPosition approachCellFor(Colour); MysteryCell currentMysteryCell(); boolean isEmpty(BoardPosition)`; plus default geometry queries `Direction blockadeDirection(Blockade)` (T-4, tie → CLOCKWISE) and `BoardPosition ringContinuation(BoardPosition, int, Direction)`
+- 🔷 **Board** extends ROBoard (ReadOnly Board) — adds mutation surface: `place(Movable, BoardPosition); clear(BoardPosition); setMysteryCell(MysteryCell)`
 - ⬛ **FourPlayerBoard** implements Board — the only implementation for CCCP-1; owns the 52-cell array + 4 home-stretch tracks
 
 - 📦 **MysteryCell** — `BoardPosition location; byte roundsRemaining`
@@ -109,8 +109,8 @@ Legend: 🔷 interface · 🔶 abstract class · ⬛ concrete class · 🔸 enum
 
 - 🔷 **MoveValidator** / ⬛ **LudoMoveValidator** — `ValidationResult validate(PlayerAction action, ROBoard board)`
 - 🔷 **MoveExecutor** / ⬛ **LudoMoveExecutor** — `MoveOutcome execute(PlayerAction action, Board board)`
-- 🔷 **BlockadeService** / ⬛ **LudoBlockadeService** — `Optional<Blockade> blockadeAt(BoardPosition, ROBoard); MoveOutcome moveBlockade(Blockade, byte roll); void forceBreak(Blockade, Piece pieceLeftBehind)` (T-6)
-- 🔷 **MysteryCellService** / ⬛ **LudoMysteryCellService** — composes RNG; `void onRoundElapsed(Board board)` (T-10 spawn timing); `TeleportOutcome resolveLanding(Piece piece, Board board)` (T-11–T-15)
+- 🔷 **BlockadeService** / ⬛ **LudoBlockadeService** — `Optional<Blockade> blockadeAt(BoardPosition, ROBoard); MoveOutcome moveBlockade(Blockade, byte roll, Board, boolean homeGateOpen)`; `List<MoveOutcome> forceBreak(Player, Board)` (T-6)
+- 🔷 **MysteryCellService** / ⬛ **LudoMysteryCellService** — composes RNG; `void advanceClock(Board board)` + `Optional<MysteryCell> spawnedThisRound()` (T-10 spawn timing, command/query split); `TeleportOutcome resolveLanding(Piece piece, Board board)` (T-11–T-15)
 - 🔷 **TurnResolutionService** / ⬛ **LudoTurnResolutionService** (facade) — composes the four services above; `TurnOutcome resolveTurn(Player player, byte roll, Board board)`
 
 Result/value types (plain classes, not sealed — these are field bundles, not "kind of" hierarchies):
@@ -210,6 +210,7 @@ Verified against the M1 (implemented) code, which is authoritative where it disa
 - 🔷 **Board.place** — M1 (implemented): implemented as `place(Movable, BoardPosition)`, not `place(Piece, BoardPosition)`, and it **replaces** the cell occupant. *Block merge/split logic is a service-layer concern.*
 - ⬛ **Cell** — M1 (implemented): a real mutable class holding the `Movable` occupant, not a placeholder. *`FourPlayerBoard` needs a concrete occupancy slot per cell.*
 - **Naming** — M1 (implemented): `Path`→`StandardPath`; `MysteryCell.location`→`position`; `MoveFromBase`→`MoveFrombase`; `afterTurnElapsed()`→`afterTurnsElapsed()`; `MoveValidator.validate`→`validateMove`; `ValidationResult.result`→`legal`. *Minor renames applied during implementation.*
+- **Naming (M5)** — `changeDirection` split into `setDirection` (T-1 assignment) + `flipDirection()` (T-14); `MoveFrombase`→`MoveFromBase`; `afterTurnsElapsed()`→`advanceTurn()`; `updateMysteryCell`→`setMysteryCell`; `ValidationResult.isLegal()`→`legal()`; `AbstractPlayerStrategy.resolvedGeometry`→`predictedDestination`; `RoundTracker.roundCompleted`→`incrementRound`. *Clean Code refactor.*
 - ⬛ **Piece / Blockade** — M1 (implemented): both are `final` classes. *Java requires sealed-interface permittees to be final, sealed, or non-sealed.*
 - 🔷 **GameEvent** — M1 (implemented): currently an empty interface; the sealed event hierarchy lands in M2/M4. *`ConsoleGameView` is not implemented yet either (M2).*
 
@@ -223,5 +224,8 @@ Verified against the M4 (implemented) code:
 - ⬛ **RoundTracker** — M4: `mysteryCellClockStarted` deleted; the mystery-cell spawn clock state (clockStarted, roundsSinceClockStart, lastSpawn) is owned entirely by `LudoMysteryCellService`.
 - ⬛ **TurnOutcome** — M4: extended with `teleport` (`Optional<TeleportOutcome>`) and `briefingReleased` (`List<Piece>`); both construction sites in `LudoTurnResolutionService` pass them (empty for forced breaks).
 - 📦 **MysteryCellConstants** — M4: javadoc corrected; offsets are COUNTERCLOCKWISE from the yellow approach cell (46) — Alpha = 37, Beta = 19, Gamma = 0. A static `destination(byte offset)` helper computes the cell. Raw offset values (9/27/46) unchanged.
-- 🔷 **MysteryCellService** — M4: `onRoundElapsed(Board)` returns `Optional<MysteryCell>` (the newly spawned cell when a spawn happened that round, else empty) instead of `void`.
-- ⬛ **GameEngine** — M4: gained a `MysteryCellService` dependency (App wires it); the round boundary order is now roundCompleted → onRoundElapsed (spawn event) → RoundStatusEvents, and the engine snapshots piece directions before each turn so movement events report the direction the move actually used (a teleport may flip or reset the mover's direction mid-turn).
+- 🔷 **MysteryCellService** — M4: `onRoundElapsed(Board)` returns `Optional<MysteryCell>` (the newly spawned cell when a spawn happened that round, else empty) instead of `void`; M5: split into `void advanceClock(Board)` + `Optional<MysteryCell> spawnedThisRound()` (command/query separation).
+- ⬛ **GameEngine** — M4: gained a `MysteryCellService` dependency (App wires it); the round boundary order is now incrementRound → advanceClock/spawnedThisRound (spawn event) → RoundStatusEvents, and the engine snapshots piece directions before each turn so movement events report the direction the move actually used (a teleport may flip or reset the mover's direction mid-turn). M5: the event-construction half moved to a new `TurnEventPublisher`.
+- ⬛ **TurnOutcome** — M5: the 20-arg constructor was restructured into the remaining ~11 fields plus `Optional<BlockadeMoveReport>` and `Optional<ForcedBreakReport>`; the existing accessors delegate into the reports, so no caller changed.
+- ⬛ **PieceTeleportedEvent** — M5: reduced to `(Colour, Piece, TeleportOutcome)` — the full teleport outcome is embedded and the view reads its targets/finalPosition/statusApplied/… directly.
+- ⬛ **ValidationResult / MoveOutcome** — M5: telescoping constructors replaced with static factories (`rejected`/`resolved`/`resolvedPartial`/`noLegalMove`; `noMove`/`moved`/`captured`/`blockadeCaptured`).

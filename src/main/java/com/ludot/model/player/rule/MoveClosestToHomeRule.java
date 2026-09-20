@@ -31,7 +31,6 @@ public class MoveClosestToHomeRule implements PriorityRule
 
     private Optional<Piece> bestPiece(TurnContext context)
     {
-        // Single pieces first, then blockade members (breaking moves).
         Piece best = bestAmong(AbstractPlayerStrategy.nonBlockadedPieces(context.player(), context.board()),
             context);
         if (best == null)

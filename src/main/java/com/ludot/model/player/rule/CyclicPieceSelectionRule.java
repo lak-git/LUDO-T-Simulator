@@ -8,7 +8,7 @@ import com.ludot.model.board.cell.MysteryCell;
 import com.ludot.model.piece.Piece;
 import com.ludot.model.player.TurnContext;
 import com.ludot.model.player.action.AdvancePiece;
-import com.ludot.model.player.action.MoveFrombase;
+import com.ludot.model.player.action.MoveFromBase;
 import com.ludot.model.player.action.NoLegalMove;
 import com.ludot.model.player.action.PlayerAction;
 import com.ludot.model.player.strategy.AbstractPlayerStrategy;
@@ -101,7 +101,7 @@ public class CyclicPieceSelectionRule implements PriorityRule
             {
                 // In base and a six was rolled (and the exit is not blocked): exit.
                 // Base exits are unaffected by the mystery-cell preference.
-                action = new MoveFrombase(piece);
+                action = new MoveFromBase(piece);
             }
             else
             {
@@ -118,7 +118,6 @@ public class CyclicPieceSelectionRule implements PriorityRule
 
         if (chosenAction == null)
         {
-            // Nothing movable this turn: cursor stays where it is.
             return new NoLegalMove();
         }
         nextIndex = (byte) ((chosen + 1) % pieces.size());

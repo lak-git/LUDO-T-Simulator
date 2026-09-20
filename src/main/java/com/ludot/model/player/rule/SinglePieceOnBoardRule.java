@@ -5,7 +5,7 @@ import com.ludot.config.constant.DiceConstants;
 import com.ludot.model.piece.Movable;
 import com.ludot.model.piece.Piece;
 import com.ludot.model.player.TurnContext;
-import com.ludot.model.player.action.MoveFrombase;
+import com.ludot.model.player.action.MoveFromBase;
 import com.ludot.model.player.action.PlayerAction;
 import com.ludot.model.player.strategy.AbstractPlayerStrategy;
 import com.ludot.model.position.BoardPosition;
@@ -35,7 +35,7 @@ public class SinglePieceOnBoardRule implements PriorityRule
     @Override
     public PlayerAction apply(TurnContext context)
     {
-        return new MoveFrombase(basePiece(context).orElseThrow());
+        return new MoveFromBase(basePiece(context).orElseThrow());
     }
 
     private boolean canCaptureByExactlySix(TurnContext context)

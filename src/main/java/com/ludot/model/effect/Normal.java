@@ -16,7 +16,7 @@ public class Normal implements EffectState
     }
 
     @Override
-    public EffectState afterTurnsElapsed()
+    public EffectState advanceTurn()
     {
         return this;
     }

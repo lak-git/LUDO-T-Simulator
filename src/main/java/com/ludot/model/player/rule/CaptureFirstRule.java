@@ -44,24 +44,24 @@ public class CaptureFirstRule implements PriorityRule
     @Override
     public boolean isApplicable(TurnContext context)
     {
-        return !candidates(context).isEmpty();
+        return !captureCandidates(context).isEmpty();
     }
 
     @Override
     public PlayerAction apply(TurnContext context)
     {
         Comparator<CaptureCandidate> comparator =
-            Comparator.<CaptureCandidate>comparingInt(candidate -> remainingDistanceToHome(candidate, context.board()))
+            Comparator.<CaptureCandidate>comparingInt(candidate -> targetDistanceToOwnHome(candidate, context.board()))
                 .thenComparingInt(candidate -> candidate.capturer().index)
                 .thenComparingInt(candidate -> candidate.target().index);
 
-        CaptureCandidate best = candidates(context).stream().min(comparator).orElseThrow();
+        CaptureCandidate best = captureCandidates(context).stream().min(comparator).orElseThrow();
         return new AdvancePiece(best.capturer(), context.roll());
     }
 
-    private List<CaptureCandidate> candidates(TurnContext context)
+    private List<CaptureCandidate> captureCandidates(TurnContext context)
     {
-        List<CaptureCandidate> result = new ArrayList<>();
+        List<CaptureCandidate> captureCandidates = new ArrayList<>();
         for (Piece piece : context.player().pieces())
         {
             if (AbstractPlayerStrategy.isBlockadeMember(piece, context.board()))
@@ -86,18 +86,22 @@ public class CaptureFirstRule implements PriorityRule
             Optional<Movable> occupant = context.board().occupantAt(destination.get());
             if (occupant.isPresent() && occupant.get() instanceof Piece target && target.colour != piece.colour)
             {
-                result.add(new CaptureCandidate(piece, target, destination.get()));
+                captureCandidates.add(new CaptureCandidate(piece, target, destination.get()));
             }
         }
-        return result;
+        return captureCandidates;
     }
 
     /**
      * Remaining distance from the target's position to the target's own home
      * (M2 metric): StandardPath(i) -> (approach - i) mod 52 + 6;
      * HomeStretch(c, o) -> 5 - o.
+     *
+     * NOTE: unlike {@link AbstractPlayerStrategy#remainingDistanceToHome} — the
+     * mover's own direction-aware distance — this is the TARGET piece's M2
+     * metric (always toward the target's own home, ignoring its direction).
      */
-    private int remainingDistanceToHome(CaptureCandidate candidate, ROBoard board)
+    private int targetDistanceToOwnHome(CaptureCandidate candidate, ROBoard board)
     {
         BoardPosition position = candidate.targetPosition();
         if (position instanceof StandardPath path)

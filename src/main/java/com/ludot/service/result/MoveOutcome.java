@@ -16,26 +16,6 @@ public class MoveOutcome
     private final Optional<Blockade> capturedBlockade;
 
 
-    /** Convenience: no single mover (e.g. a no-op or a blockade-as-unit move). */
-    public MoveOutcome(BoardPosition from, BoardPosition to, Optional<Piece> captured,
-                       Optional<Blockade> blockadeFormed)
-    {
-        this(null, from, to, captured, blockadeFormed, Optional.empty());
-    }
-
-    /** Convenience for blockade-as-unit moves that capture an opponent blockade (T-8). */
-    public MoveOutcome(BoardPosition from, BoardPosition to, Optional<Piece> captured,
-                       Optional<Blockade> blockadeFormed, Optional<Blockade> capturedBlockade)
-    {
-        this(null, from, to, captured, blockadeFormed, capturedBlockade);
-    }
-
-    public MoveOutcome(Piece piece, BoardPosition from, BoardPosition to, Optional<Piece> captured,
-                       Optional<Blockade> blockadeFormed)
-    {
-        this(piece, from, to, captured, blockadeFormed, Optional.empty());
-    }
-
     public MoveOutcome(Piece piece, BoardPosition from, BoardPosition to, Optional<Piece> captured,
                        Optional<Blockade> blockadeFormed, Optional<Blockade> capturedBlockade)
     {
@@ -45,6 +25,37 @@ public class MoveOutcome
         this.captured = captured;
         this.blockadeFormed = blockadeFormed;
         this.capturedBlockade = capturedBlockade;
+    }
+
+    /** Nothing moved (a no-op, or a blockade move too small to shift). */
+    public static MoveOutcome noMove()
+    {
+        return new MoveOutcome(null, null, null, Optional.empty(), Optional.empty(), Optional.empty());
+    }
+
+    /** A single piece moved (and optionally captured or formed a block). */
+    public static MoveOutcome moved(Piece piece, BoardPosition from, BoardPosition to, Optional<Piece> captured,
+                                    Optional<Blockade> blockadeFormed)
+    {
+        return new MoveOutcome(piece, from, to, captured, blockadeFormed, Optional.empty());
+    }
+
+    /** A blockade moved as a unit (optionally merging into an own blockade). */
+    public static MoveOutcome moved(BoardPosition from, BoardPosition to, Optional<Blockade> blockadeFormed)
+    {
+        return new MoveOutcome(null, from, to, Optional.empty(), blockadeFormed, Optional.empty());
+    }
+
+    /** A blockade captured an opponent single piece (every participant counts the capture). */
+    public static MoveOutcome captured(BoardPosition from, BoardPosition to, Piece victim)
+    {
+        return new MoveOutcome(null, from, to, Optional.of(victim), Optional.empty(), Optional.empty());
+    }
+
+    /** A blockade captured an equal-size opponent blockade (T-8). */
+    public static MoveOutcome blockadeCaptured(BoardPosition from, BoardPosition to, Blockade capturedBlockade)
+    {
+        return new MoveOutcome(null, from, to, Optional.empty(), Optional.empty(), Optional.of(capturedBlockade));
     }
 
     /** The single piece that moved; null for no-ops and blockade-as-unit moves. */

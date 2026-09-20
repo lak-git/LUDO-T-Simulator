@@ -23,9 +23,9 @@ public class ValidationResult
     private final boolean crossesApproach;
 
 
-    public ValidationResult(boolean legal, Optional<Piece> blockingPiece, Optional<BoardPosition> partialMoveAllowed,
-                            Optional<BoardPosition> resolvedDestination, Optional<Piece> capturedPiece,
-                            Optional<Blockade> blockadeToJoin, boolean crossesApproach)
+    private ValidationResult(boolean legal, Optional<Piece> blockingPiece, Optional<BoardPosition> partialMoveAllowed,
+                             Optional<BoardPosition> resolvedDestination, Optional<Piece> capturedPiece,
+                             Optional<Blockade> blockadeToJoin, boolean crossesApproach)
     {
         this.legal = legal;
         this.blockingPiece = blockingPiece;
@@ -36,13 +36,38 @@ public class ValidationResult
         this.crossesApproach = crossesApproach;
     }
 
-    /** Convenience for results with no resolution at all (illegal / no-legal-move). */
-    public ValidationResult(boolean legal, Optional<Piece> blockingPiece, Optional<BoardPosition> partialMoveAllowed)
+    /** An illegal move: no resolution; {@code blockingPiece} identifies the blocker (empty for plain illegal). */
+    public static ValidationResult rejected(Optional<Piece> blockingPiece, Optional<BoardPosition> partialMoveAllowed)
     {
-        this(legal, blockingPiece, partialMoveAllowed, Optional.empty(), Optional.empty(), Optional.empty(), false);
+        return new ValidationResult(false, blockingPiece, partialMoveAllowed,
+            Optional.empty(), Optional.empty(), Optional.empty(), false);
     }
 
-    public boolean isLegal()
+    /** A legal move resolving to {@code destination} and its capture/join/crossing side effects. */
+    public static ValidationResult resolved(BoardPosition destination, Optional<Piece> captured,
+                                            Optional<Blockade> joined, boolean crossesApproach)
+    {
+        return new ValidationResult(true, Optional.empty(), Optional.empty(),
+            Optional.of(destination), captured, joined, crossesApproach);
+    }
+
+    /** A legal T-3 partial: stops at {@code partialTarget} just before {@code blockingPiece}. */
+    public static ValidationResult resolvedPartial(Piece blockingPiece, BoardPosition partialTarget,
+                                                   Optional<Piece> captured, Optional<Blockade> joined,
+                                                   boolean crossesApproach)
+    {
+        return new ValidationResult(true, Optional.ofNullable(blockingPiece), Optional.of(partialTarget),
+            Optional.of(partialTarget), captured, joined, crossesApproach);
+    }
+
+    /** A trivially-legal result with nothing to execute (NoLegalMove / ignore-and-pass). */
+    public static ValidationResult noLegalMove()
+    {
+        return new ValidationResult(true, Optional.empty(), Optional.empty(),
+            Optional.empty(), Optional.empty(), Optional.empty(), false);
+    }
+
+    public boolean legal()
     {
         return legal;
     }

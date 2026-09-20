@@ -13,9 +13,10 @@ import com.ludot.model.position.BoardPosition;
 /**
  * Everything the engine needs to publish events for one resolved turn. Action,
  * validation and move are null when the turn was a T-6 forced break; the break
- * is then described by brokenBlockade / breakUnitsEach / breakMoves (the
- * stayer is brokenBlockade.occupants().get(0) after the break; each outcome's
- * piece() identifies its leaver).
+ * is then described by the {@link ForcedBreakReport} (the stayer is
+ * brokenBlockade.occupants().get(0) after the break; each outcome's piece()
+ * identifies its leaver). A blockade move is described by the
+ * {@link BlockadeMoveReport}.
  */
 public class TurnOutcome
 {
@@ -27,28 +28,19 @@ public class TurnOutcome
     private final CoinSide coinSide;
     private final Optional<Blockade> blockadeFormed;
     private final Optional<Blockade> capturedBlockade;
-    private final boolean forcedBreakApplied;
-    private final Optional<Blockade> movedBlockade;
-    private final BoardPosition blockadeFrom;
-    private final BoardPosition blockadeTo;
-    private final byte blockadeUnits;
-    private final Direction blockadeDirection;
-    private final List<MoveOutcome> breakMoves;
-    private final Blockade brokenBlockade;
-    private final byte breakUnitsEach;
     private final boolean homeGateOpened;
     private final Optional<TeleportOutcome> teleport;
     private final List<Piece> briefingReleased;
+    private final Optional<BlockadeMoveReport> blockadeMove;
+    private final Optional<ForcedBreakReport> forcedBreak;
 
 
     public TurnOutcome(PlayerAction action, ValidationResult validation, MoveOutcome move,
                        boolean bonusRoll, boolean rollIgnored, CoinSide coinSide,
                        Optional<Blockade> blockadeFormed, Optional<Blockade> capturedBlockade,
-                       boolean forcedBreakApplied, Optional<Blockade> movedBlockade,
-                       BoardPosition blockadeFrom, BoardPosition blockadeTo, byte blockadeUnits,
-                       Direction blockadeDirection, List<MoveOutcome> breakMoves,
-                       Blockade brokenBlockade, byte breakUnitsEach, boolean homeGateOpened,
-                       Optional<TeleportOutcome> teleport, List<Piece> briefingReleased)
+                       boolean homeGateOpened, Optional<TeleportOutcome> teleport,
+                       List<Piece> briefingReleased, Optional<BlockadeMoveReport> blockadeMove,
+                       Optional<ForcedBreakReport> forcedBreak)
     {
         this.action = action;
         this.validation = validation;
@@ -58,18 +50,11 @@ public class TurnOutcome
         this.coinSide = coinSide;
         this.blockadeFormed = blockadeFormed;
         this.capturedBlockade = capturedBlockade;
-        this.forcedBreakApplied = forcedBreakApplied;
-        this.movedBlockade = movedBlockade;
-        this.blockadeFrom = blockadeFrom;
-        this.blockadeTo = blockadeTo;
-        this.blockadeUnits = blockadeUnits;
-        this.blockadeDirection = blockadeDirection;
-        this.breakMoves = breakMoves;
-        this.brokenBlockade = brokenBlockade;
-        this.breakUnitsEach = breakUnitsEach;
         this.homeGateOpened = homeGateOpened;
         this.teleport = teleport;
         this.briefingReleased = List.copyOf(briefingReleased);
+        this.blockadeMove = blockadeMove;
+        this.forcedBreak = forcedBreak;
     }
 
     /** Null when nothing was decided/executed (forced break, no legal move, ignored roll). */
@@ -119,49 +104,49 @@ public class TurnOutcome
 
     public boolean forcedBreakApplied()
     {
-        return forcedBreakApplied;
+        return forcedBreak.map(ForcedBreakReport::applied).orElse(false);
     }
 
     /** Present when the strategy's action was a blockade move. */
     public Optional<Blockade> movedBlockade()
     {
-        return movedBlockade;
+        return blockadeMove.map(BlockadeMoveReport::movedBlockade).orElse(Optional.empty());
     }
 
     public BoardPosition blockadeFrom()
     {
-        return blockadeFrom;
+        return blockadeMove.map(BlockadeMoveReport::from).orElse(null);
     }
 
     public BoardPosition blockadeTo()
     {
-        return blockadeTo;
+        return blockadeMove.map(BlockadeMoveReport::to).orElse(null);
     }
 
     public byte blockadeUnits()
     {
-        return blockadeUnits;
+        return blockadeMove.map(BlockadeMoveReport::units).orElse((byte) 0);
     }
 
     public Direction blockadeDirection()
     {
-        return blockadeDirection;
+        return blockadeMove.map(BlockadeMoveReport::direction).orElse(null);
     }
 
     /** Per-leaver outcomes of a forced break (each outcome.piece() is its leaver). */
     public List<MoveOutcome> breakMoves()
     {
-        return breakMoves;
+        return forcedBreak.map(ForcedBreakReport::breakMoves).orElse(List.of());
     }
 
     public Blockade brokenBlockade()
     {
-        return brokenBlockade;
+        return forcedBreak.map(ForcedBreakReport::brokenBlockade).orElse(null);
     }
 
     public byte breakUnitsEach()
     {
-        return breakUnitsEach;
+        return forcedBreak.map(ForcedBreakReport::unitsEach).orElse((byte) 0);
     }
 
     /** True only on the turn the T-7 home-gate buffer crossed HOME_GATE_BUFFER. */

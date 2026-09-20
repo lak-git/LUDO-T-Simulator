@@ -38,6 +38,7 @@ public class LudoMysteryCellService implements MysteryCellService
     private boolean clockStarted;
     private byte roundsSinceClockStart;
     private BoardPosition lastSpawn;
+    private Optional<MysteryCell> spawnedThisRound;
 
 
     public LudoMysteryCellService(RNG rng)
@@ -46,12 +47,13 @@ public class LudoMysteryCellService implements MysteryCellService
         this.clockStarted = false;
         this.roundsSinceClockStart = 0;
         this.lastSpawn = null;
+        this.spawnedThisRound = Optional.empty();
     }
 
     // --------------------------------------------------------------- T-10 clock
 
     @Override
-    public Optional<MysteryCell> onRoundElapsed(Board board)
+    public void advanceClock(Board board)
     {
         // 1. The clock starts once a piece occupies a standard-path cell.
         if (!clockStarted && anyPieceOnStandardPath(board))
@@ -65,26 +67,19 @@ public class LudoMysteryCellService implements MysteryCellService
             roundsSinceClockStart++;
         }
 
-        // 3. Decrement the active cell; on expiry respawn immediately.
-        MysteryCell current = board.currentMysteryCell();
-        if (current != null)
+        // 3 + 4. Decrement the active cell (respawn on expiry), else the first
+        // spawn once the two-round delay has passed.
+        spawnedThisRound = tickActiveCell(board);
+        if (spawnedThisRound.isEmpty())
         {
-            byte remaining = (byte) (current.roundsRemaining() - 1);
-            if (remaining <= 0)
-            {
-                return spawn(board);
-            }
-            board.updateMysteryCell(new MysteryCell(current.position(), remaining));
-            return Optional.empty();
+            spawnedThisRound = maybeSpawn(board);
         }
+    }
 
-        // 4. The first spawn comes two rounds after the clock started.
-        if (roundsSinceClockStart == MysteryCellConstants.SPAWN_DELAY_ROUNDS)
-        {
-            return spawn(board);
-        }
-        // 5. Nothing spawned this round.
-        return Optional.empty();
+    @Override
+    public Optional<MysteryCell> spawnedThisRound()
+    {
+        return spawnedThisRound;
     }
 
     /** True when any standard-path cell holds a piece (blockade members count). */
@@ -98,6 +93,36 @@ public class LudoMysteryCellService implements MysteryCellService
             }
         }
         return false;
+    }
+
+    /**
+     * Decrements the active cell; on expiry respawns immediately. Returns the
+     * respawned cell when one happened this tick, otherwise empty.
+     */
+    private Optional<MysteryCell> tickActiveCell(Board board)
+    {
+        MysteryCell current = board.currentMysteryCell();
+        if (current == null)
+        {
+            return Optional.empty();
+        }
+        byte remaining = (byte) (current.roundsRemaining() - 1);
+        if (remaining <= 0)
+        {
+            return spawn(board);
+        }
+        board.setMysteryCell(new MysteryCell(current.position(), remaining));
+        return Optional.empty();
+    }
+
+    /** The first spawn comes two rounds after the clock started; nothing otherwise. */
+    private Optional<MysteryCell> maybeSpawn(Board board)
+    {
+        if (roundsSinceClockStart == MysteryCellConstants.SPAWN_DELAY_ROUNDS)
+        {
+            return spawn(board);
+        }
+        return Optional.empty();
     }
 
     /**
@@ -121,7 +146,7 @@ public class LudoMysteryCellService implements MysteryCellService
                 continue;
             }
             MysteryCell cell = new MysteryCell(position, MysteryCellConstants.LIFESPAN_ROUNDS);
-            board.updateMysteryCell(cell);
+            board.setMysteryCell(cell);
             lastSpawn = position;
             return Optional.of(cell);
         }
@@ -133,135 +158,122 @@ public class LudoMysteryCellService implements MysteryCellService
     @Override
     public TeleportOutcome resolveLanding(Piece piece, Board board)
     {
+        // Command/query exception: this mutates the board and returns the outcome
+        // report the engine needs to publish events — the report is a log, not a query.
+        // The single target draw happens FIRST (seeded tests pin the RNG order).
         Teleportation target = Teleportation.values()[rng.nextIntBounded(Teleportation.values().length)];
-
-        List<Teleportation> targets = new ArrayList<>();
-        Optional<EffectState> statusApplied = Optional.empty();
-        boolean directionFlipped = false;
-        boolean triggeredReset = false;
-        Optional<Piece> capturedVictim = Optional.empty();
-        BoardPosition finalPosition = null;
-
-        switch (target)
+        return switch (target)
         {
-            case BASE ->
-            {
-                // Additional_Context #6: teleporting to Base is a FULL T-9 reset.
-                removePieceFromCurrentCell(piece, board);
-                piece.resetToBase();
-                triggeredReset = true;
-                targets.add(Teleportation.BASE);
-                // finalPosition stays null: the view prints "Base" from triggeredReset.
-            }
-            case X ->
-            {
-                Landing landing = landAt(piece, board.xCellFor(piece.colour), board);
-                if (landing.aborted())
-                {
-                    return cancelledTeleport();
-                }
-                finalPosition = landing.position();
-                capturedVictim = landing.captured();
-                targets.add(Teleportation.X);
-            }
-            case APPROACH ->
-            {
-                Landing landing = landAt(piece, board.approachCellFor(piece.colour), board);
-                if (landing.aborted())
-                {
-                    return cancelledTeleport();
-                }
-                finalPosition = landing.position();
-                capturedVictim = landing.captured();
-                targets.add(Teleportation.APPROACH);
-            }
-            case ALPHA ->
-            {
-                Landing landing = landAt(piece,
-                    MysteryCellConstants.destination(MysteryCellConstants.ALPHA_OFFSET), board);
-                if (landing.aborted())
-                {
-                    return cancelledTeleport();
-                }
-                finalPosition = landing.position();
-                capturedVictim = landing.captured();
-                // T-12: Alpha's aura energises or sickens the piece (50/50).
-                EffectState effect = rng.nextIntBounded(2) == 0 ? new Energized() : new Sick();
-                piece.applyEffect(effect);
-                statusApplied = Optional.of(effect);
-                targets.add(Teleportation.ALPHA);
-            }
-            case BETA ->
-            {
-                Landing landing = landAt(piece,
-                    MysteryCellConstants.destination(MysteryCellConstants.BETA_OFFSET), board);
-                if (landing.aborted())
-                {
-                    return cancelledTeleport();
-                }
-                finalPosition = landing.position();
-                capturedVictim = landing.captured();
-                // T-13: briefing blocks movement for the next four owner rolls.
-                piece.applyEffect(new Briefing());
-                statusApplied = Optional.of(new Briefing());
-                targets.add(Teleportation.BETA);
-            }
-            case GAMMA ->
-            {
-                if (piece.direction() == Direction.CLOCKWISE)
-                {
-                    // T-14: a clockwise piece flips to counterclockwise.
-                    Landing landing = landAt(piece,
-                        MysteryCellConstants.destination(MysteryCellConstants.GAMMA_OFFSET), board);
-                    if (landing.aborted())
-                    {
-                        return cancelledTeleport();
-                    }
-                    finalPosition = landing.position();
-                    capturedVictim = landing.captured();
-                    piece.changeDirection(Direction.COUNTERCLOCKWISE);
-                    directionFlipped = true;
-                    targets.add(Teleportation.GAMMA);
-                }
-                else
-                {
-                    // T-14: a counterclockwise piece hops Gamma -> Beta and gets briefed.
-                    Landing hopOne = landAt(piece,
-                        MysteryCellConstants.destination(MysteryCellConstants.GAMMA_OFFSET), board);
-                    if (hopOne.aborted())
-                    {
-                        return cancelledTeleport();
-                    }
-                    finalPosition = hopOne.position();
-                    capturedVictim = hopOne.captured();
-                    targets.add(Teleportation.GAMMA);
-
-                    Landing hopTwo = landAt(piece,
-                        MysteryCellConstants.destination(MysteryCellConstants.BETA_OFFSET), board);
-                    if (hopTwo.aborted())
-                    {
-                        // INTERPRETATION (flagged): an opponent blockade on Beta keeps
-                        // the piece at Gamma and skips the briefing.
-                        return new TeleportOutcome(targets, Optional.ofNullable(finalPosition),
-                            Optional.empty(), false, false, capturedVictim);
-                    }
-                    finalPosition = hopTwo.position();
-                    capturedVictim = hopTwo.captured();
-                    targets.add(Teleportation.BETA);
-                    piece.applyEffect(new Briefing());
-                    statusApplied = Optional.of(new Briefing());
-                }
-            }
-        }
-
-        return new TeleportOutcome(targets, Optional.ofNullable(finalPosition), statusApplied,
-            directionFlipped, triggeredReset, capturedVictim);
+            case BASE -> teleportToBase(piece, board);
+            case X -> teleportToX(piece, board);
+            case APPROACH -> teleportToApproach(piece, board);
+            case ALPHA -> teleportToAlpha(piece, board);
+            case BETA -> teleportToBeta(piece, board);
+            case GAMMA -> teleportToGamma(piece, board);
+        };
     }
 
-    private static TeleportOutcome cancelledTeleport()
+    private static TeleportOutcome teleportToBase(Piece piece, Board board)
     {
-        return new TeleportOutcome(List.of(), Optional.empty(), Optional.empty(),
-            false, false, Optional.empty());
+        // Additional_Context #6: teleporting to Base is a FULL T-9 reset.
+        removePieceFromCurrentCell(piece, board);
+        piece.resetToBase();
+        // finalPosition stays empty: the view prints "Base" from triggeredReset.
+        return new TeleportOutcome(List.of(Teleportation.BASE), Optional.empty(),
+            Optional.empty(), false, true, Optional.empty());
+    }
+
+    private static TeleportOutcome teleportToX(Piece piece, Board board)
+    {
+        Landing landing = landAt(piece, board.xCellFor(piece.colour), board);
+        if (landing.aborted())
+        {
+            return TeleportOutcome.cancelled();
+        }
+        return new TeleportOutcome(List.of(Teleportation.X), Optional.ofNullable(landing.position()),
+            Optional.empty(), false, false, landing.captured());
+    }
+
+    private static TeleportOutcome teleportToApproach(Piece piece, Board board)
+    {
+        Landing landing = landAt(piece, board.approachCellFor(piece.colour), board);
+        if (landing.aborted())
+        {
+            return TeleportOutcome.cancelled();
+        }
+        return new TeleportOutcome(List.of(Teleportation.APPROACH), Optional.ofNullable(landing.position()),
+            Optional.empty(), false, false, landing.captured());
+    }
+
+    private TeleportOutcome teleportToAlpha(Piece piece, Board board)
+    {
+        Landing landing = landAt(piece,
+            MysteryCellConstants.destination(MysteryCellConstants.ALPHA_OFFSET), board);
+        if (landing.aborted())
+        {
+            return TeleportOutcome.cancelled();
+        }
+        // T-12: Alpha's aura energises or sickens the piece (50/50).
+        EffectState effect = rng.nextIntBounded(2) == 0 ? new Energized() : new Sick();
+        piece.applyEffect(effect);
+        return new TeleportOutcome(List.of(Teleportation.ALPHA), Optional.ofNullable(landing.position()),
+            Optional.of(effect), false, false, landing.captured());
+    }
+
+    private static TeleportOutcome teleportToBeta(Piece piece, Board board)
+    {
+        Landing landing = landAt(piece,
+            MysteryCellConstants.destination(MysteryCellConstants.BETA_OFFSET), board);
+        if (landing.aborted())
+        {
+            return TeleportOutcome.cancelled();
+        }
+        // T-13: briefing blocks movement for the next four owner rolls.
+        piece.applyEffect(new Briefing());
+        return new TeleportOutcome(List.of(Teleportation.BETA), Optional.ofNullable(landing.position()),
+            Optional.of(new Briefing()), false, false, landing.captured());
+    }
+
+    private static TeleportOutcome teleportToGamma(Piece piece, Board board)
+    {
+        if (piece.direction() == Direction.CLOCKWISE)
+        {
+            // T-14: a clockwise piece flips to counterclockwise.
+            Landing landing = landAt(piece,
+                MysteryCellConstants.destination(MysteryCellConstants.GAMMA_OFFSET), board);
+            if (landing.aborted())
+            {
+                return TeleportOutcome.cancelled();
+            }
+            piece.flipDirection();
+            return new TeleportOutcome(List.of(Teleportation.GAMMA), Optional.ofNullable(landing.position()),
+                Optional.empty(), true, false, landing.captured());
+        }
+        // T-14: a counterclockwise piece hops Gamma -> Beta and gets briefed.
+        List<Teleportation> targets = new ArrayList<>();
+        Landing hopOne = landAt(piece,
+            MysteryCellConstants.destination(MysteryCellConstants.GAMMA_OFFSET), board);
+        if (hopOne.aborted())
+        {
+            return TeleportOutcome.cancelled();
+        }
+        targets.add(Teleportation.GAMMA);
+        BoardPosition finalPosition = hopOne.position();
+        Optional<Piece> capturedVictim = hopOne.captured();
+
+        Landing hopTwo = landAt(piece,
+            MysteryCellConstants.destination(MysteryCellConstants.BETA_OFFSET), board);
+        if (hopTwo.aborted())
+        {
+            // INTERPRETATION (flagged): an opponent blockade on Beta keeps
+            // the piece at Gamma and skips the briefing.
+            return new TeleportOutcome(targets, Optional.ofNullable(finalPosition),
+                Optional.empty(), false, false, capturedVictim);
+        }
+        targets.add(Teleportation.BETA);
+        piece.applyEffect(new Briefing());
+        return new TeleportOutcome(targets, Optional.ofNullable(hopTwo.position()),
+            Optional.of(new Briefing()), false, false, hopTwo.captured());
     }
 
     private record Landing(boolean aborted, BoardPosition position, Optional<Piece> captured)

@@ -28,12 +28,12 @@ import com.ludot.view.observer.GameEventPublisher;
 import com.ludot.view.observer.SimpleGameEventPublisher;
 
 
-/** Composition root: builds the object graph; contains no domain logic. */
 public class App
 {
     public static void main(String[] args)
     {
-        RNG rng = new DefaultRNG(System.currentTimeMillis());
+        long seed = getSeedFromArgs(args);
+        RNG rng = new DefaultRNG(seed);
         Dice dice = new Dice(rng, DiceConstants.SIDES);
         Coin coin = new Coin(rng);
 
@@ -69,5 +69,23 @@ public class App
             new Piece(colour, (byte) 2),
             new Piece(colour, (byte) 3),
             new Piece(colour, (byte) 4));
+    }
+
+    private static long getSeedFromArgs(String[] args)
+    {
+        if (args.length > 0)
+        {
+            for (int i = 0; i < args.length; i++) {
+            if ("--seed".equals(args[i]) && i + 1 < args.length) {
+                try { return Long.parseLong(args[i + 1]); }
+                catch (NumberFormatException e)
+                {
+                    System.err.println("Error: Seed must be a valid number.");
+                    System.exit(1);
+                }
+            }
+        }
+        }
+        return System.currentTimeMillis();
     }
 }

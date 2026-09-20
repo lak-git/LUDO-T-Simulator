@@ -11,10 +11,17 @@ public interface MysteryCellService
     /**
      * Called by the engine at every round boundary: ticks the spawn clock,
      * decrements the active mystery cell, and respawns when its lifespan runs
-     * out. Returns the newly spawned cell when a spawn happened THIS round,
-     * otherwise Optional.empty().
+     * out. The spawn produced by this tick is made available to
+     * {@link #spawnedThisRound()}.
      */
-    Optional<MysteryCell> onRoundElapsed(Board board);
+    void advanceClock(Board board);
+
+    /**
+     * The spawn produced by the most recent {@link #advanceClock(Board)} call,
+     * otherwise empty. Temporally coupled to {@code advanceClock}: call it only
+     * immediately after advancing the clock for the round being reported.
+     */
+    Optional<MysteryCell> spawnedThisRound();
 
     TeleportOutcome resolveLanding(Piece piece, Board board);
 }

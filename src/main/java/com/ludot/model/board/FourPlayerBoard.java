@@ -143,7 +143,7 @@ public class FourPlayerBoard implements Board
     {
         for (byte i = 0; i < standardCells.length; i++)
         {
-            if (contains(standardCells[i].occupant().orElse(null), piece))
+            if (holdsPiece(standardCells[i].occupant().orElse(null), piece))
             {
                 return Optional.of(new StandardPath(i));
             }
@@ -152,7 +152,7 @@ public class FourPlayerBoard implements Board
         {
             for (byte offset = 0; offset < homeStretchCells[colour].length; offset++)
             {
-                if (contains(homeStretchCells[colour][offset].occupant().orElse(null), piece))
+                if (holdsPiece(homeStretchCells[colour][offset].occupant().orElse(null), piece))
                 {
                     return Optional.of(new HomeStretch(Colour.values()[colour], offset));
                 }
@@ -162,7 +162,7 @@ public class FourPlayerBoard implements Board
     }
 
     /** A piece is a direct cell occupant or a member of the blockade occupying the cell. */
-    private static boolean contains(Movable occupant, Piece piece)
+    private static boolean holdsPiece(Movable occupant, Piece piece)
     {
         return occupant == piece || (occupant instanceof Blockade blockade && blockade.contains(piece));
     }
@@ -278,7 +278,7 @@ public class FourPlayerBoard implements Board
     }
 
     @Override
-    public void updateMysteryCell(MysteryCell mysteryCell)
+    public void setMysteryCell(MysteryCell mysteryCell)
     {
         this.mysteryCell = mysteryCell;
     }

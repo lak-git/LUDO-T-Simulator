@@ -52,74 +52,49 @@ public class LudoBlockadeService implements BlockadeService
     }
 
     @Override
-    public MoveOutcome moveBlockade(Blockade blockade, byte roll, Board board, Colour colour,
-                                    boolean homeGateOpen)
+    public MoveOutcome moveBlockade(Blockade blockade, byte roll, Board board, boolean homeGateOpen)
     {
+        // Command/query exception: this mutates the board and returns the outcome
+        // report the engine needs to publish events — the report is a log, not a query.
+        Colour colour = blockade.occupants().get(0).colour;
         byte steps = (byte) (roll / blockade.size());
         if (steps == 0)
         {
             // T-4: the roll is too small to move the block; it stays put.
-            return new MoveOutcome(null, null, Optional.empty(), Optional.empty());
+            return MoveOutcome.noMove();
         }
 
         Optional<BoardPosition> from = board.positionOf(blockade.occupants().get(0));
         if (from.isEmpty())
         {
-            return new MoveOutcome(null, null, Optional.empty(), Optional.empty());
+            return MoveOutcome.noMove();
         }
 
         ValidationResult validation = validator.validateMove(new MoveBlockade(blockade, roll), board, roll,
             homeGateOpen);
-        if (!validation.isLegal())
+        if (!validation.legal())
         {
-            return new MoveOutcome(null, null, Optional.empty(), Optional.empty());
+            return MoveOutcome.noMove();
         }
 
-        Direction blockDirection = blockadeDirection(blockade, board);
-        blockade.changeDirection(blockDirection);
+        blockade.setDirection(board.blockadeDirection(blockade));
         BoardPosition resolved = validation.resolvedDestination().orElseThrow();
 
         // Capture of an opponent single piece: every participant counts a capture.
         if (validation.capturedPiece().isPresent())
         {
-            Piece victim = validation.capturedPiece().get();
-            board.clear(resolved);
-            victim.resetToBase();
-            for (Piece participant : blockade.occupants())
-            {
-                participant.recordCapture();
-            }
-            board.clear(from.get());
-            board.place(blockade, resolved);
-            finishApproachCrossing(validation, blockade);
-            return new MoveOutcome(from.get(), resolved, Optional.of(victim), Optional.empty());
+            return captureVictimAndMove(blockade, validation.capturedPiece().get(), from.get(), resolved,
+                validation, board);
         }
 
         // Merge into an own single piece or an own blockade (occupants join order preserved).
         Optional<Blockade> joined = validation.blockadeToJoin();
         Optional<Movable> occupant = board.occupantAt(resolved);
-        if (joined.isPresent())
+        Piece ownSingle = occupant.isPresent() && occupant.get() instanceof Piece own && own.colour == colour
+            ? own : null;
+        if (joined.isPresent() || ownSingle != null)
         {
-            Blockade merged = joined.get();
-            for (Piece participant : blockade.occupants())
-            {
-                merged.addOccupant(participant);
-            }
-            board.clear(from.get());
-            finishApproachCrossing(validation, blockade);
-            return new MoveOutcome(from.get(), resolved, Optional.empty(), Optional.of(merged));
-        }
-        if (occupant.isPresent() && occupant.get() instanceof Piece own && own.colour == colour)
-        {
-            List<Piece> occupants = new ArrayList<>();
-            occupants.add(own);
-            occupants.addAll(blockade.occupants());
-            Blockade merged = new Blockade(occupants);
-            board.clear(resolved);
-            board.clear(from.get());
-            board.place(merged, resolved);
-            finishApproachCrossing(validation, blockade);
-            return new MoveOutcome(from.get(), resolved, Optional.empty(), Optional.of(merged));
+            return mergeIntoOwn(blockade, joined, ownSingle, from.get(), resolved, validation, board);
         }
 
         // T-8: landing on an EQUAL-size opponent blockade captures it.
@@ -143,13 +118,62 @@ public class LudoBlockadeService implements BlockadeService
         // Empty cell, partial stop, or T-8 takeover: the blockade moves as a unit.
         board.clear(from.get());
         board.place(blockade, resolved);
-        finishApproachCrossing(validation, blockade);
-        return new MoveOutcome(from.get(), resolved, Optional.empty(), Optional.empty(), capturedBlockade);
+        countApproachCrossings(validation, blockade);
+        if (capturedBlockade.isPresent())
+        {
+            return MoveOutcome.blockadeCaptured(from.get(), resolved, capturedBlockade.get());
+        }
+        return MoveOutcome.moved(from.get(), resolved, Optional.empty());
+    }
+
+    /** Captures an opponent single piece and moves the blockade onto the vacated cell. */
+    private static MoveOutcome captureVictimAndMove(Blockade blockade, Piece victim, BoardPosition from,
+                                                    BoardPosition resolved, ValidationResult validation, Board board)
+    {
+        board.clear(resolved);
+        victim.resetToBase();
+        for (Piece participant : blockade.occupants())
+        {
+            participant.recordCapture();
+        }
+        board.clear(from);
+        board.place(blockade, resolved);
+        countApproachCrossings(validation, blockade);
+        return MoveOutcome.captured(from, resolved, victim);
+    }
+
+    /** Merges the moving blockade into an own single piece or an own blockade. */
+    private static MoveOutcome mergeIntoOwn(Blockade blockade, Optional<Blockade> joined, Piece ownSingle,
+                                            BoardPosition from, BoardPosition resolved,
+                                            ValidationResult validation, Board board)
+    {
+        if (joined.isPresent())
+        {
+            Blockade merged = joined.get();
+            for (Piece participant : blockade.occupants())
+            {
+                merged.addOccupant(participant);
+            }
+            board.clear(from);
+            countApproachCrossings(validation, blockade);
+            return MoveOutcome.moved(from, resolved, Optional.of(merged));
+        }
+        List<Piece> occupants = new ArrayList<>();
+        occupants.add(ownSingle);
+        occupants.addAll(blockade.occupants());
+        Blockade merged = new Blockade(occupants);
+        board.clear(resolved);
+        board.clear(from);
+        board.place(merged, resolved);
+        countApproachCrossings(validation, blockade);
+        return MoveOutcome.moved(from, resolved, Optional.of(merged));
     }
 
     @Override
     public List<MoveOutcome> forceBreak(Player player, Board board)
     {
+        // Command/query exception: this mutates the board and returns the leaver
+        // outcomes the engine needs to publish events — the report is a log, not a query.
         Optional<Blockade> oldest = oldestBlockadeOf(player, board);
         if (oldest.isEmpty())
         {
@@ -181,7 +205,7 @@ public class LudoBlockadeService implements BlockadeService
             // stays closed here: a forced break is not a gate-buffered turn.
             ValidationResult validation = validator.validateMove(new AdvancePiece(leaver, units), board, units,
                 false);
-            if (!validation.isLegal())
+            if (!validation.legal())
             {
                 // INTERPRETATION (flagged): an impossible leaver move keeps that
                 // leaver in the blockade; the other leavers still break away.
@@ -228,7 +252,7 @@ public class LudoBlockadeService implements BlockadeService
         return Optional.empty();
     }
 
-    private static void finishApproachCrossing(ValidationResult validation, Blockade blockade)
+    private static void countApproachCrossings(ValidationResult validation, Blockade blockade)
     {
         if (validation.crossesApproach())
         {
@@ -237,31 +261,5 @@ public class LudoBlockadeService implements BlockadeService
                 participant.incrementApproachPassCount();
             }
         }
-    }
-
-    /**
-     * T-4 direction: the direction of the member with the longest remaining
-     * geometric distance to home; tie -> CLOCKWISE.
-     * CW member at i -> (approach - i) mod 52 + 6; CCW member at i -> (i - approach) mod 52 + 6.
-     */
-    private static Direction blockadeDirection(Blockade blockade, ROBoard board)
-    {
-        Colour colour = blockade.occupants().get(0).colour;
-        Optional<BoardPosition> position = board.positionOf(blockade.occupants().get(0));
-        if (position.isEmpty() || !(position.get() instanceof StandardPath path))
-        {
-            return Direction.CLOCKWISE;
-        }
-        int i = path.cellIndex();
-        int approach = ((StandardPath) board.approachCellFor(colour)).cellIndex();
-        int clockwiseDistance = safeMod(approach - i) + BoardConstants.HOME_STRETCH_LENGTH + 1;
-        int counterDistance = safeMod(i - approach) + BoardConstants.HOME_STRETCH_LENGTH + 1;
-        return clockwiseDistance >= counterDistance ? Direction.CLOCKWISE : Direction.COUNTERCLOCKWISE;
-    }
-
-    private static int safeMod(int x)
-    {
-        return ((x % BoardConstants.STANDARD_PATH_LENGTH) + BoardConstants.STANDARD_PATH_LENGTH)
-            % BoardConstants.STANDARD_PATH_LENGTH;
     }
 }

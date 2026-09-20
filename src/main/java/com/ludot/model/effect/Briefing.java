@@ -49,7 +49,7 @@ public class Briefing implements EffectState
     }
 
     @Override
-    public EffectState afterTurnsElapsed()
+    public EffectState advanceTurn()
     {
         turnsRemaining--;
         return (turnsRemaining > 0 && !releasedEarly) ? this : new Normal();

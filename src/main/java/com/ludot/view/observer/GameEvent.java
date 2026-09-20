@@ -7,6 +7,6 @@ public sealed interface GameEvent permits
     CoinTossedEvent, BlockadeFormedEvent, BlockadeMovedEvent, BlockadeCapturedEvent, BlockadeBrokenEvent,
     HomeGateOpenedEvent,
     MysteryCellSpawnedEvent, PieceTeleportedEvent, BriefingEarlyReleaseEvent,
-    RoundStatusEvent, PlayerWonEvent
+    RoundStatusEvent, RoundCompletedEvent, PlayerWonEvent
 {
 }

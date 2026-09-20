@@ -31,9 +31,20 @@ public final class Piece implements Movable
         return direction;
     }
 
-    public void changeDirection(Direction direction)
+    /** Initial direction assignment on first base exit (T-1); direction is null until then. */
+    public void setDirection(Direction direction)
     {
         this.direction = direction;
+    }
+
+    /** T-14: flips between CLOCKWISE and COUNTERCLOCKWISE (throws if the direction was never set). */
+    public void flipDirection()
+    {
+        if (direction == null)
+        {
+            throw new IllegalStateException("Cannot flip a direction that was never set (piece has not exited base)");
+        }
+        this.direction = direction == Direction.CLOCKWISE ? Direction.COUNTERCLOCKWISE : Direction.CLOCKWISE;
     }
 
     public EffectState state()

@@ -32,7 +32,7 @@ public class RoundTracker
         return roundNumber;
     }
 
-    public void roundCompleted()
+    public void incrementRound()
     {
         roundNumber++;
     }
