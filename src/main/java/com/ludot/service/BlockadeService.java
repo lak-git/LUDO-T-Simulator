@@ -14,9 +14,7 @@ public interface BlockadeService
 {
     Optional<Blockade> blockadeAt(BoardPosition position, ROBoard board);
 
-    /** T-4: moves the whole blockade; roll < size leaves it in place (no-op outcome). */
     MoveOutcome moveBlockade(Blockade blockade, byte roll, Board board, boolean homeGateOpen);
 
-    /** T-6: breaks the player's oldest blockade; returns one outcome per leaver. */
     List<MoveOutcome> forceBreak(Player player, Board board);
 }

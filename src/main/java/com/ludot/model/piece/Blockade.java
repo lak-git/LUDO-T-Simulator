@@ -47,13 +47,11 @@ public final class Blockade implements Movable
         return formationSequence;
     }
 
-    /** Appends a piece at the end of the join order (public: call sites live in the service layer). */
     public void addOccupant(Piece piece)
     {
         occupants.add(piece);
     }
 
-    /** Removes a piece from the join order (public: call sites live in the service layer). */
     public void removeOccupant(Piece piece)
     {
         occupants.remove(piece);

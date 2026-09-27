@@ -36,7 +36,6 @@ public class LudoMoveExecutor implements MoveExecutor
             // (it needs the blockade's own move arithmetic); never reaches here.
             case MoveBlockade moveBlockade ->
                 throw new IllegalStateException("MoveBlockade is executed by the blockade service");
-            // Nothing executed: null from/to is the documented representation.
             case NoLegalMove none -> MoveOutcome.noMove();
         };
     }
@@ -63,21 +62,25 @@ public class LudoMoveExecutor implements MoveExecutor
             blockade.removeOccupant(piece);
             board.clear(from);
             board.place(blockade.size() == 1 ? blockade.occupants().get(0) : blockade, from);
-            return landFromBlockade(piece, from, validation.resolvedDestination().orElseThrow(), validation, board);
+            return landFromBlockade(
+                piece, from, validation.resolvedDestination().orElseThrow(), validation, board
+            );
         }
         return land(piece, from, validation.resolvedDestination().orElseThrow(), validation, board);
     }
 
     /** Executes a landing from a single source cell (base or a normal cell). */
-    private MoveOutcome land(Piece piece, BoardPosition from, BoardPosition resolvedDest,
-                             ValidationResult validation, Board board)
+    private MoveOutcome land(
+        Piece piece, BoardPosition from, BoardPosition resolvedDest, ValidationResult validation, Board board
+    )
     {
         return landAt(piece, from, resolvedDest, validation, board, false);
     }
 
     /** Executes a landing whose source cell was already vacated by the break (no second clear). */
-    private MoveOutcome landFromBlockade(Piece piece, BoardPosition from, BoardPosition resolvedDest,
-                                         ValidationResult validation, Board board)
+    private MoveOutcome landFromBlockade(
+        Piece piece, BoardPosition from, BoardPosition resolvedDest, ValidationResult validation, Board board
+    )
     {
         return landAt(piece, from, resolvedDest, validation, board, true);
     }
@@ -88,8 +91,10 @@ public class LudoMoveExecutor implements MoveExecutor
      * {@code sourceHandled} is true when the mover already left its source cell
      * (breaking move) so the source cell must not be cleared again.
      */
-    private MoveOutcome landAt(Piece piece, BoardPosition from, BoardPosition resolvedDest,
-                               ValidationResult validation, Board board, boolean sourceHandled)
+    private MoveOutcome landAt(
+        Piece piece, BoardPosition from, BoardPosition resolvedDest, 
+        ValidationResult validation, Board board, boolean sourceHandled
+    )
     {
         Optional<Piece> captured = validation.capturedPiece();
         Optional<Blockade> joined = validation.blockadeToJoin();

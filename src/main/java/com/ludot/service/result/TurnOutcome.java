@@ -35,12 +35,13 @@ public class TurnOutcome
     private final Optional<ForcedBreakReport> forcedBreak;
 
 
-    public TurnOutcome(PlayerAction action, ValidationResult validation, MoveOutcome move,
-                       boolean bonusRoll, boolean rollIgnored, CoinSide coinSide,
-                       Optional<Blockade> blockadeFormed, Optional<Blockade> capturedBlockade,
-                       boolean homeGateOpened, Optional<TeleportOutcome> teleport,
-                       List<Piece> briefingReleased, Optional<BlockadeMoveReport> blockadeMove,
-                       Optional<ForcedBreakReport> forcedBreak)
+    public TurnOutcome(
+        PlayerAction action, ValidationResult validation, MoveOutcome move, boolean bonusRoll,
+        boolean rollIgnored, CoinSide coinSide, Optional<Blockade> blockadeFormed,
+        Optional<Blockade> capturedBlockade, boolean homeGateOpened,
+        Optional<TeleportOutcome> teleport, List<Piece> briefingReleased,
+        Optional<BlockadeMoveReport> blockadeMove, Optional<ForcedBreakReport> forcedBreak
+    )
     {
         this.action = action;
         this.validation = validation;

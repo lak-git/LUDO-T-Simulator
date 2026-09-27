@@ -25,12 +25,8 @@ public class FourPlayerBoard implements Board
     private final Cell[] standardCells;
     private final Cell[][] homeStretchCells;
     private final Set<Piece> finishedPieces;
-    // Home() carries no piece identity, so clear(Home()) un-finishes the most
-    // recently arrived piece (LIFO). No production path in M2 un-finishes a piece.
     private final Deque<Piece> homeArrivalOrder;
     private MysteryCell mysteryCell;
-    // Monotonic formation counter: each newly formed blockade gets the next number,
-    // so the OLDEST blockade on the board has the smallest formationSequence (T-6).
     private byte nextBlockadeSequence;
 
 

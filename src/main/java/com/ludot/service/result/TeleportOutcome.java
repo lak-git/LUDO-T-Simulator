@@ -32,9 +32,11 @@ public class TeleportOutcome
     private final Optional<Piece> capturedVictim;
 
 
-    public TeleportOutcome(List<Teleportation> targets, Optional<BoardPosition> finalPosition,
-                           Optional<EffectState> statusApplied, boolean directionFlipped,
-                           boolean triggeredReset, Optional<Piece> capturedVictim)
+    public TeleportOutcome(
+        List<Teleportation> targets, Optional<BoardPosition> finalPosition,
+        Optional<EffectState> statusApplied,boolean directionFlipped,
+        boolean triggeredReset, Optional<Piece> capturedVictim
+    )
     {
         this.targets = List.copyOf(targets);
         this.finalPosition = finalPosition;
@@ -47,8 +49,9 @@ public class TeleportOutcome
     /** A cancelled teleport: empty targets, nothing applied, board untouched. */
     public static TeleportOutcome cancelled()
     {
-        return new TeleportOutcome(List.of(), Optional.empty(), Optional.empty(),
-            false, false, Optional.empty());
+        return new TeleportOutcome(
+            List.of(), Optional.empty(), Optional.empty(), false, false, Optional.empty()
+        );
     }
 
     /** Ordered teleport hops; EMPTY when the teleport was cancelled. */

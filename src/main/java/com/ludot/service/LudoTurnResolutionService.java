@@ -55,9 +55,10 @@ public class LudoTurnResolutionService implements TurnResolutionService
     private final EnumMap<Colour, Byte> homeGateBuffer = new EnumMap<>(Colour.class);
 
 
-    public LudoTurnResolutionService(MoveValidator validator, MoveExecutor executor,
-                                     BlockadeService blockadeService, MysteryCellService mysteryService,
-                                     Coin coin)
+    public LudoTurnResolutionService(
+        MoveValidator validator, MoveExecutor executor,
+        BlockadeService blockadeService,MysteryCellService mysteryService, Coin coin
+)
     {
         this.validator = validator;
         this.executor = executor;
@@ -147,14 +148,16 @@ public class LudoTurnResolutionService implements TurnResolutionService
 
         Optional<Blockade> formed = move != null ? move.blockadeFormed() : Optional.empty();
         Optional<Blockade> capturedBlockade = move != null ? move.capturedBlockade() : Optional.empty();
-        Optional<BlockadeMoveReport> blockadeMove = action instanceof MoveBlockade moveBlockade && move != null
-            ? Optional.of(new BlockadeMoveReport(Optional.of(moveBlockade.blockade()), move.from(), move.to(),
-                (byte) (roll / moveBlockade.blockade().size()), moveBlockade.blockade().direction()))
-            : Optional.empty();
+        Optional<BlockadeMoveReport> blockadeMove = action instanceof MoveBlockade moveBlockade &&
+        move != null ? Optional.of(new BlockadeMoveReport(
+                Optional.of(moveBlockade.blockade()), move.from(), move.to(),
+                (byte) (roll / moveBlockade.blockade().size()), moveBlockade.blockade().direction())
+            ) : Optional.empty();
 
-        return new TurnOutcome(action, validation, move, bonusRoll, rollIgnored, coinSide,
-            formed, capturedBlockade, gate.opened(), teleport, briefingReleased,
-            blockadeMove, Optional.empty());
+        return new TurnOutcome(
+            action, validation, move, bonusRoll, rollIgnored, coinSide, formed,
+            capturedBlockade, gate.opened(), teleport, briefingReleased, blockadeMove, Optional.empty()
+        );
     }
 
     /**
@@ -280,17 +283,23 @@ public class LudoTurnResolutionService implements TurnResolutionService
         if (oldest == null)
         {
             // No blockade of this player on the board: nothing to break (the engine forfeits).
-            return new TurnOutcome(null, null, null, false, false, null,
+            return new TurnOutcome(
+                null, null, null, false, false, null,
                 Optional.empty(), Optional.empty(), false, Optional.empty(), List.of(),
-                Optional.empty(), Optional.empty());
+                Optional.empty(), Optional.empty()
+            );
         }
 
         byte leaverCount = (byte) (oldest.size() - 1);
         byte unitsEach = (byte) (BlockadeConstants.FORCED_BREAK_TOTAL_CELLS / leaverCount);
         List<MoveOutcome> breakMoves = new ArrayList<>(blockadeService.forceBreak(player, board));
 
-        return new TurnOutcome(null, null, null, false, false, null,
+        return new TurnOutcome(
+            null, null, null, false, false, null,
             Optional.empty(), Optional.empty(), false, Optional.empty(), List.of(),
-            Optional.empty(), Optional.of(new ForcedBreakReport(oldest, breakMoves, unitsEach, !breakMoves.isEmpty())));
+            Optional.empty(), Optional.of(new ForcedBreakReport(
+                oldest, breakMoves, unitsEach, !breakMoves.isEmpty())
+            )
+        );
     }
 }

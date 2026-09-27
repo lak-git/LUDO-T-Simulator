@@ -23,7 +23,8 @@ import com.ludot.service.result.ValidationResult;
 
 
 /**
- * Full M3 validation. For every legal action it resolves exactly where the
+ * Validates player actions and resolves where pieces land and what they capture or join.
+ * For every legal action it resolves exactly where the
  * piece lands (stretch entry gate, ring continuation, partial target) and what
  * it captures or joins; the executor consumes this resolution unchanged.
  */
@@ -56,23 +57,31 @@ public class LudoMoveValidator implements MoveValidator
         Optional<Movable> occupant = board.occupantAt(xCell);
         if (occupant.isEmpty())
         {
-            return ValidationResult.resolved(xCell, Optional.empty(), Optional.empty(), false);
+            return ValidationResult.resolved(
+                xCell, Optional.empty(), Optional.empty(), false
+            );
         }
         Movable onX = occupant.get();
         if (onX instanceof Piece other && other.colour == piece.colour)
         {
             // Own single piece on X: block formation (legal).
-            return ValidationResult.resolved(xCell, Optional.empty(), Optional.empty(), false);
+            return ValidationResult.resolved(
+                xCell, Optional.empty(), Optional.empty(), false
+            );
         }
         if (onX instanceof Blockade ownBlockade && ownBlockade.occupants().get(0).colour == piece.colour)
         {
             // Own blockade on X: join it (legal).
-            return ValidationResult.resolved(xCell, Optional.empty(), Optional.of(ownBlockade), false);
+            return ValidationResult.resolved(
+                xCell, Optional.empty(), Optional.of(ownBlockade), false
+            );
         }
         if (onX instanceof Piece opponent)
         {
             // Opponent single piece on X: capture it (legal).
-            return ValidationResult.resolved(xCell, Optional.of(opponent), Optional.empty(), false);
+            return ValidationResult.resolved(
+                xCell, Optional.of(opponent), Optional.empty(), false
+            );
         }
         // Opponent blockade on X: invalid, no partial is possible.
         Blockade opponentBlockade = (Blockade) onX;
@@ -81,7 +90,9 @@ public class LudoMoveValidator implements MoveValidator
 
     // --------------------------------------------------------------- single piece
 
-    private ValidationResult validateAdvance(AdvancePiece advance, ROBoard board, byte roll, boolean homeGateOpen)
+    private ValidationResult validateAdvance(
+        AdvancePiece advance, ROBoard board, byte roll, boolean homeGateOpen
+    )
     {
         Piece piece = advance.piece();
         // M4: an effect that forbids movement (Briefing) makes any advance invalid.
@@ -109,8 +120,9 @@ public class LudoMoveValidator implements MoveValidator
      * Shared resolution logic for one piece moving {@code roll} cells from {@code from}.
      * The piece's direction is its ORIGINAL X-direction (never mutated while blockaded).
      */
-    private ValidationResult resolveAdvance(Piece piece, BoardPosition from, byte roll, ROBoard board,
-                                            boolean homeGateOpen)
+    private ValidationResult resolveAdvance(
+        Piece piece, BoardPosition from, byte roll, ROBoard board, boolean homeGateOpen
+    )
     {
         Direction direction = piece.direction();
         if (direction == null)
@@ -139,7 +151,9 @@ public class LudoMoveValidator implements MoveValidator
         // the cell right next to the mover leaves no room to move: no partial.
         if (from instanceof StandardPath)
         {
-            Optional<PathBlock> blocked = firstPathBlock(from, roll, direction, gate.gateFailed(), piece.colour, board);
+            Optional<PathBlock> blocked = firstPathBlock(
+                from, roll, direction, gate.gateFailed(), piece.colour, board
+            );
             if (blocked.isPresent())
             {
                 return resolvePartialLanding(blocked.get(), gate.crossing(), piece.colour, board);
@@ -152,15 +166,16 @@ public class LudoMoveValidator implements MoveValidator
 
     // ------------------------------------------------------------ moving blockade
 
-    private ValidationResult validateBlockadeMove(MoveBlockade moveBlockade, ROBoard board, byte roll,
-                                                  boolean homeGateOpen)
+    private ValidationResult validateBlockadeMove(
+        MoveBlockade moveBlockade, ROBoard board, byte roll, boolean homeGateOpen
+    )
     {
         Blockade blockade = moveBlockade.blockade();
         if (blockade.size() < BlockadeConstants.MIN_BLOCKADE_SIZE)
         {
             return ValidationResult.rejected(Optional.empty(), Optional.empty());
         }
-        // M4: a blockade with any movement-restricted occupant (Briefing) cannot move.
+        // A blockade with any movement-restricted occupant (Briefing) cannot move.
         // The roll is NOT adjusted for blockade moves (effects never alter block moves).
         if (blockade.occupants().stream().anyMatch(p -> !p.state().canMove()))
         {
@@ -187,24 +202,29 @@ public class LudoMoveValidator implements MoveValidator
         }
         BoardPosition geometricDest = geometric.get();
 
-        // INTERPRETATION (flagged in report): the blockade enters the stretch
+        // The blockade enters the stretch
         // only if EVERY participant has captured at least one opponent piece
         // (waived when the home gate has opened).
         boolean allCaptured = blockade.occupants().stream().allMatch(Piece::hasCaptured) || homeGateOpen;
-        GateResult gate = applyGate(from.get(), geometricDest, steps, blockDirection, colour, allCaptured, board);
+        GateResult gate = applyGate(
+            from.get(), geometricDest, steps, blockDirection, colour, allCaptured, board
+        );
 
         if (from.get() instanceof StandardPath)
         {
-            Optional<PathBlock> blocked = firstPathBlock(from.get(), steps, blockDirection, gate.gateFailed(),
-                colour, board);
+            Optional<PathBlock> blocked = firstPathBlock(
+                from.get(), steps, blockDirection, gate.gateFailed(), colour, board
+            );
             if (blocked.isPresent())
             {
                 return resolvePartialLanding(blocked.get(), gate.crossing(), colour, board);
             }
         }
 
-        return resolveLandingAt(from.get(), gate.resolved(), geometricDest, blockade.size(), steps, blockDirection,
-            gate.crossing(), colour, board);
+        return resolveLandingAt(
+            from.get(), gate.resolved(), geometricDest, blockade.size(),
+            steps,blockDirection, gate.crossing(), colour, board
+        );
     }
 
     // ------------------------------------------------------------------- helpers
@@ -218,8 +238,10 @@ public class LudoMoveValidator implements MoveValidator
      * geometric destination would enter the stretch from the ring, the mover
      * continues on the ring as if the stretch did not exist (gateFailed).
      */
-    private static GateResult applyGate(BoardPosition from, BoardPosition geometricDest, int steps,
-                                        Direction direction, Colour colour, boolean entryAllowed, ROBoard board)
+    private static GateResult applyGate(
+        BoardPosition from, BoardPosition geometricDest, int steps,
+        Direction direction, Colour colour, boolean entryAllowed, ROBoard board
+    )
     {
         boolean entersStretch = geometricDest instanceof HomeStretch || geometricDest instanceof Home;
         if (entersStretch && from instanceof StandardPath)
@@ -228,7 +250,9 @@ public class LudoMoveValidator implements MoveValidator
             {
                 return new GateResult(true, geometricDest, false);
             }
-            return new GateResult(true, board.ringContinuation(from, steps, direction), true);
+            return new GateResult(
+                true, board.ringContinuation(from, steps, direction), true
+            );
         }
         // Landing exactly on the approach counts as passing it (Additional_Context #1).
         boolean crossing = reachesApproach(from, steps, direction, colour, board);
@@ -241,10 +265,10 @@ public class LudoMoveValidator implements MoveValidator
      * own blockade -> joined; opponent single -> captured; opponent blockade ->
      * T-8 equal-size capture, else a partial stop or an illegal landing.
      */
-    private static ValidationResult resolveLandingAt(BoardPosition from, BoardPosition resolved,
-                                                     BoardPosition geometricDest, int moverSize,
-                                                     int steps, Direction direction, boolean crossing,
-                                                     Colour colour, ROBoard board)
+    private static ValidationResult resolveLandingAt(
+        BoardPosition from, BoardPosition resolved, BoardPosition geometricDest,
+        int moverSize, int steps, Direction direction, boolean crossing, Colour colour, ROBoard board
+    )
     {
         Optional<Movable> occupant = board.occupantAt(resolved);
         if (occupant.isEmpty())
@@ -290,8 +314,9 @@ public class LudoMoveValidator implements MoveValidator
      * blockade and capturing an opponent single are resolved here (an own
      * single means block formation, which the executor detects itself).
      */
-    private static ValidationResult resolvePartialLanding(PathBlock pathBlock, boolean crossing, Colour colour,
-                                                          ROBoard board)
+    private static ValidationResult resolvePartialLanding(
+        PathBlock pathBlock, boolean crossing, Colour colour, ROBoard board
+    )
     {
         BoardPosition partialTarget = pathBlock.partialTarget();
         Optional<Movable> occupant = board.occupantAt(partialTarget);
@@ -306,11 +331,14 @@ public class LudoMoveValidator implements MoveValidator
         {
             captured = Optional.of(victim);
         }
-        return ValidationResult.resolvedPartial(pathBlock.blockingPiece(), partialTarget, captured, joined, crossing);
+        return ValidationResult.resolvedPartial(
+            pathBlock.blockingPiece(), partialTarget, captured, joined, crossing
+        );
     }
 
-    private static boolean reachesApproach(BoardPosition from, int steps, Direction direction, Colour colour,
-                                           ROBoard board)
+    private static boolean reachesApproach(
+        BoardPosition from, int steps, Direction direction, Colour colour, ROBoard board
+    )
     {
         if (!(from instanceof StandardPath path))
         {
@@ -328,8 +356,9 @@ public class LudoMoveValidator implements MoveValidator
      * opponent blockade hit. A blockade in the adjacent cell leaves no room to
      * move: no partial.
      */
-    private static Optional<PathBlock> firstPathBlock(BoardPosition from, int steps, Direction direction,
-                                                      boolean gateFailed, Colour colour, ROBoard board)
+    private static Optional<PathBlock> firstPathBlock(
+        BoardPosition from, int steps, Direction direction, boolean gateFailed, Colour colour, ROBoard board
+    )
     {
         int i = ((StandardPath) from).cellIndex();
         BoardPosition previous = from;
@@ -367,7 +396,8 @@ public class LudoMoveValidator implements MoveValidator
 
     private static int safeMod(int x)
     {
-        return ((x % BoardConstants.STANDARD_PATH_LENGTH) + BoardConstants.STANDARD_PATH_LENGTH)
+        return ((x % BoardConstants.STANDARD_PATH_LENGTH)    /** Executes a landing from a single source cell (base or a normal cell). */
+ + BoardConstants.STANDARD_PATH_LENGTH)
             % BoardConstants.STANDARD_PATH_LENGTH;
     }
 }

@@ -24,10 +24,8 @@ public interface ROBoard
 
     boolean isEmpty(BoardPosition position);
 
-    /** The cell currently holding the piece, or empty if it is in base or finished. */
     Optional<BoardPosition> positionOf(Piece piece);
 
-    /** True once the piece has been placed into Home (it is then removed from the game). */
     boolean isAtHome(Piece piece);
 
     /**
@@ -51,7 +49,6 @@ public interface ROBoard
         Optional<BoardPosition> position = positionOf(blockade.occupants().get(0));
         if (position.isEmpty() || !(position.get() instanceof StandardPath path))
         {
-            // In the stretch (one-way) or absent: default clockwise.
             return Direction.CLOCKWISE;
         }
         int i = path.cellIndex();

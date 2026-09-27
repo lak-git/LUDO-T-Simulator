@@ -16,8 +16,10 @@ public class MoveOutcome
     private final Optional<Blockade> capturedBlockade;
 
 
-    public MoveOutcome(Piece piece, BoardPosition from, BoardPosition to, Optional<Piece> captured,
-                       Optional<Blockade> blockadeFormed, Optional<Blockade> capturedBlockade)
+    public MoveOutcome(
+        Piece piece, BoardPosition from, BoardPosition to, Optional<Piece> captured,
+        Optional<Blockade> blockadeFormed, Optional<Blockade> capturedBlockade
+    )
     {
         this.piece = piece;
         this.from = from;
@@ -30,12 +32,16 @@ public class MoveOutcome
     /** Nothing moved (a no-op, or a blockade move too small to shift). */
     public static MoveOutcome noMove()
     {
-        return new MoveOutcome(null, null, null, Optional.empty(), Optional.empty(), Optional.empty());
+        return new MoveOutcome(
+            null, null, null, Optional.empty(), Optional.empty(), Optional.empty()
+        );
     }
 
     /** A single piece moved (and optionally captured or formed a block). */
-    public static MoveOutcome moved(Piece piece, BoardPosition from, BoardPosition to, Optional<Piece> captured,
-                                    Optional<Blockade> blockadeFormed)
+    public static MoveOutcome moved(
+        Piece piece, BoardPosition from, BoardPosition to,
+        Optional<Piece> captured, Optional<Blockade> blockadeFormed
+    )
     {
         return new MoveOutcome(piece, from, to, captured, blockadeFormed, Optional.empty());
     }

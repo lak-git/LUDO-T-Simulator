@@ -49,7 +49,7 @@ public class GameEngine
         Board board, Player[] players, Dice dice, TurnResolutionService turnService,
         MysteryCellService mysteryService, GameEventPublisher publisher,
         RoundTracker roundTracker
-        )
+    )
     {
         this.board = board;
         this.players = players;
@@ -151,7 +151,6 @@ public class GameEngine
                 publisher.publish(new RollOffResultEvent(winner, rotation));
                 return rotation;
             }
-            // FLAG: re-rolling only the tied players is our interpretation (assignment is silent).
             contenders = tied;
         }
     }

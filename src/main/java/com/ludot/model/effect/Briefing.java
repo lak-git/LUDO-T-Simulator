@@ -20,8 +20,6 @@ public class Briefing implements EffectState
     @Override
     public byte adjustRoll(byte roll)
     {
-        // Pure: T-13's triple-3 observation lives in observeRoll (the turn
-        // service calls it once per owner turn), never here.
         return roll;
     }
 

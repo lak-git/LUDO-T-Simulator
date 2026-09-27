@@ -113,7 +113,8 @@ public class LudoMysteryCellService implements MysteryCellService
         }
         board.setMysteryCell(new MysteryCell(current.position(), remaining));
         return Optional.empty();
-    }
+    }    /** Executes a landing from a single source cell (base or a normal cell). */
+
 
     /** The first spawn comes two rounds after the clock started; nothing otherwise. */
     private Optional<MysteryCell> maybeSpawn(Board board)
@@ -135,8 +136,9 @@ public class LudoMysteryCellService implements MysteryCellService
     {
         for (int attempt = 0; attempt < SPAWN_RETRY_LIMIT; attempt++)
         {
-            StandardPath position =
-                new StandardPath((byte) rng.nextIntBounded(BoardConstants.STANDARD_PATH_LENGTH));
+            StandardPath position = new StandardPath(
+                (byte) rng.nextIntBounded(BoardConstants.STANDARD_PATH_LENGTH)
+            );
             if (board.occupantAt(position).isPresent())
             {
                 continue;
@@ -179,8 +181,10 @@ public class LudoMysteryCellService implements MysteryCellService
         removePieceFromCurrentCell(piece, board);
         piece.resetToBase();
         // finalPosition stays empty: the view prints "Base" from triggeredReset.
-        return new TeleportOutcome(List.of(Teleportation.BASE), Optional.empty(),
-            Optional.empty(), false, true, Optional.empty());
+        return new TeleportOutcome(
+            List.of(Teleportation.BASE), Optional.empty(), Optional.empty(),
+            false, true, Optional.empty()
+        );
     }
 
     private static TeleportOutcome teleportToX(Piece piece, Board board)
@@ -190,8 +194,10 @@ public class LudoMysteryCellService implements MysteryCellService
         {
             return TeleportOutcome.cancelled();
         }
-        return new TeleportOutcome(List.of(Teleportation.X), Optional.ofNullable(landing.position()),
-            Optional.empty(), false, false, landing.captured());
+        return new TeleportOutcome(
+            List.of(Teleportation.X), Optional.ofNullable(landing.position()),
+            Optional.empty(), false, false, landing.captured()
+        );
     }
 
     private static TeleportOutcome teleportToApproach(Piece piece, Board board)
@@ -201,14 +207,17 @@ public class LudoMysteryCellService implements MysteryCellService
         {
             return TeleportOutcome.cancelled();
         }
-        return new TeleportOutcome(List.of(Teleportation.APPROACH), Optional.ofNullable(landing.position()),
-            Optional.empty(), false, false, landing.captured());
+        return new TeleportOutcome(
+            List.of(Teleportation.APPROACH), Optional.ofNullable(landing.position()),
+            Optional.empty(), false, false, landing.captured()
+        );
     }
 
     private TeleportOutcome teleportToAlpha(Piece piece, Board board)
     {
-        Landing landing = landAt(piece,
-            MysteryCellConstants.destination(MysteryCellConstants.ALPHA_OFFSET), board);
+        Landing landing = landAt(
+            piece, MysteryCellConstants.destination(MysteryCellConstants.ALPHA_OFFSET), board
+        );
         if (landing.aborted())
         {
             return TeleportOutcome.cancelled();
@@ -216,8 +225,10 @@ public class LudoMysteryCellService implements MysteryCellService
         // T-12: Alpha's aura energises or sickens the piece (50/50).
         EffectState effect = rng.nextIntBounded(2) == 0 ? new Energized() : new Sick();
         piece.applyEffect(effect);
-        return new TeleportOutcome(List.of(Teleportation.ALPHA), Optional.ofNullable(landing.position()),
-            Optional.of(effect), false, false, landing.captured());
+        return new TeleportOutcome(
+            List.of(Teleportation.ALPHA), Optional.ofNullable(landing.position()),
+            Optional.of(effect), false, false, landing.captured()
+        );
     }
 
     private static TeleportOutcome teleportToBeta(Piece piece, Board board)
@@ -230,8 +241,10 @@ public class LudoMysteryCellService implements MysteryCellService
         }
         // T-13: briefing blocks movement for the next four owner rolls.
         piece.applyEffect(new Briefing());
-        return new TeleportOutcome(List.of(Teleportation.BETA), Optional.ofNullable(landing.position()),
-            Optional.of(new Briefing()), false, false, landing.captured());
+        return new TeleportOutcome(
+            List.of(Teleportation.BETA), Optional.ofNullable(landing.position()),
+            Optional.of(new Briefing()), false, false, landing.captured()
+        );
     }
 
     private static TeleportOutcome teleportToGamma(Piece piece, Board board)
@@ -246,13 +259,16 @@ public class LudoMysteryCellService implements MysteryCellService
                 return TeleportOutcome.cancelled();
             }
             piece.flipDirection();
-            return new TeleportOutcome(List.of(Teleportation.GAMMA), Optional.ofNullable(landing.position()),
-                Optional.empty(), true, false, landing.captured());
+            return new TeleportOutcome(
+                List.of(Teleportation.GAMMA), Optional.ofNullable(landing.position()),
+                Optional.empty(), true, false, landing.captured()
+            );
         }
         // T-14: a counterclockwise piece hops Gamma -> Beta and gets briefed.
         List<Teleportation> targets = new ArrayList<>();
-        Landing hopOne = landAt(piece,
-            MysteryCellConstants.destination(MysteryCellConstants.GAMMA_OFFSET), board);
+        Landing hopOne = landAt(
+            piece, MysteryCellConstants.destination(MysteryCellConstants.GAMMA_OFFSET), board
+        );
         if (hopOne.aborted())
         {
             return TeleportOutcome.cancelled();
@@ -261,19 +277,24 @@ public class LudoMysteryCellService implements MysteryCellService
         BoardPosition finalPosition = hopOne.position();
         Optional<Piece> capturedVictim = hopOne.captured();
 
-        Landing hopTwo = landAt(piece,
-            MysteryCellConstants.destination(MysteryCellConstants.BETA_OFFSET), board);
+        Landing hopTwo = landAt(
+            piece, MysteryCellConstants.destination(MysteryCellConstants.BETA_OFFSET), board
+        );
         if (hopTwo.aborted())
         {
             // INTERPRETATION (flagged): an opponent blockade on Beta keeps
             // the piece at Gamma and skips the briefing.
-            return new TeleportOutcome(targets, Optional.ofNullable(finalPosition),
-                Optional.empty(), false, false, capturedVictim);
+            return new TeleportOutcome(
+                targets, Optional.ofNullable(finalPosition), Optional.empty(),
+                false, false, capturedVictim
+            );
         }
         targets.add(Teleportation.BETA);
         piece.applyEffect(new Briefing());
-        return new TeleportOutcome(targets, Optional.ofNullable(hopTwo.position()),
-            Optional.of(new Briefing()), false, false, hopTwo.captured());
+        return new TeleportOutcome(
+            targets, Optional.ofNullable(hopTwo.position()), Optional.of(new Briefing()),
+            false, false, hopTwo.captured()
+        );
     }
 
     private record Landing(boolean aborted, BoardPosition position, Optional<Piece> captured)

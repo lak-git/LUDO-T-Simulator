@@ -1,0 +1,123 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Page-1" id="eTs2QDan3urAqabxct6i">
+    <mxGraphModel dx="1098" dy="656" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="bbzHx_3mPFtjx50YCcCP-43" edge="1" parent="1" source="bbzHx_3mPFtjx50YCcCP-2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=block;endFill=1;" target="bbzHx_3mPFtjx50YCcCP-3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="bbzHx_3mPFtjx50YCcCP-44" connectable="0" parent="bbzHx_3mPFtjx50YCcCP-43" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;span style=&quot;font-size: 12px; color: light-dark(rgb(255, 255, 255), rgb(255, 255, 255));&quot;&gt;piece exits base / T-9 reset&lt;/span&gt;" vertex="1">
+          <mxGeometry relative="1" x="-0.0433" y="3" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <UserObject label="" plantUmlId="s_0" plantUmlBaseStyle="ellipse;fillColor=#222222;strokeColor=#222222;shadow=0;" plantUmlBaseValue="" id="bbzHx_3mPFtjx50YCcCP-2">
+          <mxCell parent="1" style="ellipse;fillColor=#222222;strokeColor=#222222;shadow=0;" vertex="1">
+            <mxGeometry height="20" width="20" x="470" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="bbzHx_3mPFtjx50YCcCP-19" edge="1" parent="1" source="bbzHx_3mPFtjx50YCcCP-3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=1;entryY=0.25;entryDx=0;entryDy=0;exitX=0;exitY=0.25;exitDx=0;exitDy=0;endArrow=block;endFill=1;" target="bbzHx_3mPFtjx50YCcCP-5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="bbzHx_3mPFtjx50YCcCP-20" connectable="0" parent="bbzHx_3mPFtjx50YCcCP-19" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="teleported to Alpha (T12)" vertex="1">
+          <mxGeometry relative="1" x="0.0715" y="3" as="geometry">
+            <mxPoint x="-3" y="-21" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="bbzHx_3mPFtjx50YCcCP-26" edge="1" parent="1" source="bbzHx_3mPFtjx50YCcCP-3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.25;exitDx=0;exitDy=0;entryX=0;entryY=0.25;entryDx=0;entryDy=0;endArrow=block;endFill=1;" target="bbzHx_3mPFtjx50YCcCP-7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="bbzHx_3mPFtjx50YCcCP-27" connectable="0" parent="bbzHx_3mPFtjx50YCcCP-26" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="teleported to Alpha (T12)" vertex="1">
+          <mxGeometry relative="1" x="0.0524" y="-3" as="geometry">
+            <mxPoint x="5" y="-21" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <UserObject label="Normal" plantUmlId="s_1" plantUmlBaseStyle="swimlane;collapsible=0;startSize=26;whiteSpace=wrap;align=center;html=1;fontSize=14;fontStyle=0;rounded=1;absoluteArcSize=1;arcSize=25;fillColor=#F1F1F1;swimlaneFillColor=#F1F1F1;strokeColor=#181818;strokeWidth=0.5;shadow=0;" plantUmlBaseValue="Normal" id="bbzHx_3mPFtjx50YCcCP-3">
+          <mxCell parent="1" style="swimlane;collapsible=0;startSize=26;whiteSpace=wrap;align=center;html=1;fontSize=14;fontStyle=0;rounded=1;absoluteArcSize=1;arcSize=25;fillColor=#F1F1F1;swimlaneFillColor=#F1F1F1;strokeColor=#181818;strokeWidth=0.5;shadow=0;" vertex="1">
+            <mxGeometry height="80" width="160" x="400" y="120" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="adjustRoll(r) = r&#xa;canMove() = true" plantUmlId="sdesc_2" plantUmlBaseStyle="text;align=left;verticalAlign=top;spacingLeft=6;spacingTop=2;whiteSpace=wrap;fillColor=none;strokeColor=none;html=1;fontSize=14;" plantUmlBaseValue="adjustRoll(r) = r&#xa;canMove() = true" id="bbzHx_3mPFtjx50YCcCP-4">
+          <mxCell parent="bbzHx_3mPFtjx50YCcCP-3" style="text;align=left;verticalAlign=top;spacingLeft=6;spacingTop=2;whiteSpace=wrap;fillColor=none;strokeColor=none;html=1;fontSize=14;" vertex="1">
+            <mxGeometry height="46" width="136" y="26" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="bbzHx_3mPFtjx50YCcCP-21" edge="1" parent="1" source="bbzHx_3mPFtjx50YCcCP-5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.75;entryDx=0;entryDy=0;exitX=1;exitY=0.75;exitDx=0;exitDy=0;endArrow=block;endFill=1;" target="bbzHx_3mPFtjx50YCcCP-3">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="160" y="140" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="bbzHx_3mPFtjx50YCcCP-22" connectable="0" parent="bbzHx_3mPFtjx50YCcCP-21" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;span style=&quot;color: light-dark(rgb(255, 255, 255), rgb(255, 255, 255));&quot;&gt;&lt;span style=&quot;font-size: 12px;&quot;&gt;advanceTurn() x4&lt;/span&gt;&lt;br style=&quot;font-size: 12px;&quot;&gt;&lt;span style=&quot;font-size: 12px;&quot;&gt;(4 rolls of the owner)&lt;/span&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry relative="1" x="-0.279" y="-3" as="geometry">
+            <mxPoint x="17" y="15" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <UserObject label="Energized" plantUmlId="s_3" plantUmlBaseStyle="swimlane;collapsible=0;startSize=26;whiteSpace=wrap;align=center;html=1;fontSize=14;fontStyle=0;rounded=1;absoluteArcSize=1;arcSize=25;fillColor=#F1F1F1;swimlaneFillColor=#F1F1F1;strokeColor=#181818;strokeWidth=0.5;shadow=0;" plantUmlBaseValue="Energized" id="bbzHx_3mPFtjx50YCcCP-5">
+          <mxCell parent="1" style="swimlane;collapsible=0;startSize=26;whiteSpace=wrap;align=center;html=1;fontSize=14;fontStyle=0;rounded=1;absoluteArcSize=1;arcSize=25;fillColor=#F1F1F1;swimlaneFillColor=#F1F1F1;strokeColor=#181818;strokeWidth=0.5;shadow=0;" vertex="1">
+            <mxGeometry height="80" width="160" x="40" y="120" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="adjustRoll(r) = r * 2&#xa;canMove() = true" plantUmlId="sdesc_4" plantUmlBaseStyle="text;align=left;verticalAlign=top;spacingLeft=6;spacingTop=2;whiteSpace=wrap;fillColor=none;strokeColor=none;html=1;fontSize=14;" plantUmlBaseValue="adjustRoll(r) = r * 2&#xa;canMove() = true" id="bbzHx_3mPFtjx50YCcCP-6">
+          <mxCell parent="bbzHx_3mPFtjx50YCcCP-5" style="text;align=left;verticalAlign=top;spacingLeft=6;spacingTop=2;whiteSpace=wrap;fillColor=none;strokeColor=none;html=1;fontSize=14;" vertex="1">
+            <mxGeometry height="46" width="153" y="26" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="bbzHx_3mPFtjx50YCcCP-29" edge="1" parent="1" source="bbzHx_3mPFtjx50YCcCP-7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0;exitY=0.75;exitDx=0;exitDy=0;entryX=1;entryY=0.75;entryDx=0;entryDy=0;endArrow=block;endFill=1;" target="bbzHx_3mPFtjx50YCcCP-3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="bbzHx_3mPFtjx50YCcCP-30" connectable="0" parent="bbzHx_3mPFtjx50YCcCP-29" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;span style=&quot;font-size: 12px; color: light-dark(rgb(255, 255, 255), rgb(255, 255, 255));&quot;&gt;advanceTurn() x4&lt;/span&gt;" vertex="1">
+          <mxGeometry relative="1" x="-0.1112" y="1" as="geometry">
+            <mxPoint x="1" y="15" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <UserObject label="Sick" plantUmlId="s_5" plantUmlBaseStyle="swimlane;collapsible=0;startSize=26;whiteSpace=wrap;align=center;html=1;fontSize=14;fontStyle=0;rounded=1;absoluteArcSize=1;arcSize=25;fillColor=#F1F1F1;swimlaneFillColor=#F1F1F1;strokeColor=#181818;strokeWidth=0.5;shadow=0;" plantUmlBaseValue="Sick" id="bbzHx_3mPFtjx50YCcCP-7">
+          <mxCell parent="1" style="swimlane;collapsible=0;startSize=26;whiteSpace=wrap;align=center;html=1;fontSize=14;fontStyle=0;rounded=1;absoluteArcSize=1;arcSize=25;fillColor=#F1F1F1;swimlaneFillColor=#F1F1F1;strokeColor=#181818;strokeWidth=0.5;shadow=0;" vertex="1">
+            <mxGeometry height="80" width="240" x="760" y="120" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="adjustRoll(r) = r / 2 (integer division)&#xa;canMove() = true" plantUmlId="sdesc_6" plantUmlBaseStyle="text;align=left;verticalAlign=top;spacingLeft=6;spacingTop=2;whiteSpace=wrap;fillColor=none;strokeColor=none;html=1;fontSize=14;" plantUmlBaseValue="adjustRoll(r) = r / 2 (integer division)&#xa;canMove() = true" id="bbzHx_3mPFtjx50YCcCP-8">
+          <mxCell parent="bbzHx_3mPFtjx50YCcCP-7" style="text;align=left;verticalAlign=top;spacingLeft=6;spacingTop=2;whiteSpace=wrap;fillColor=none;strokeColor=none;html=1;fontSize=14;" vertex="1">
+            <mxGeometry height="46" width="272" y="26" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="bbzHx_3mPFtjx50YCcCP-35" edge="1" parent="1" source="bbzHx_3mPFtjx50YCcCP-9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=1;entryDx=0;entryDy=0;endArrow=block;endFill=1;" target="bbzHx_3mPFtjx50YCcCP-3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="bbzHx_3mPFtjx50YCcCP-36" connectable="0" parent="bbzHx_3mPFtjx50YCcCP-35" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;span style=&quot;font-size: 12px;&quot;&gt;advanceTurn() x4&lt;/span&gt;" vertex="1">
+          <mxGeometry relative="1" x="-0.196" y="2" as="geometry">
+            <mxPoint x="12" y="-20" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="bbzHx_3mPFtjx50YCcCP-38" edge="1" parent="1" source="bbzHx_3mPFtjx50YCcCP-9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.75;exitY=0;exitDx=0;exitDy=0;endArrow=block;endFill=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="539.6470588235295" y="200" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="bbzHx_3mPFtjx50YCcCP-39" connectable="0" parent="bbzHx_3mPFtjx50YCcCP-38" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;span style=&quot;color: light-dark(rgb(255, 255, 255), rgb(255, 255, 255));&quot;&gt;&lt;span style=&quot;font-size: 12px;&quot;&gt;early release rolls 3 three times&lt;/span&gt;&lt;br style=&quot;font-size: 12px;&quot;&gt;&lt;span style=&quot;font-size: 12px;&quot;&gt;consecutively, teleported to base (T-13)&lt;/span&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry relative="1" x="0.2007" as="geometry">
+            <mxPoint x="110" y="20" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <UserObject label="Briefing" plantUmlId="s_7" plantUmlBaseStyle="swimlane;collapsible=0;startSize=26;whiteSpace=wrap;align=center;html=1;fontSize=14;fontStyle=0;rounded=1;absoluteArcSize=1;arcSize=25;fillColor=#F1F1F1;swimlaneFillColor=#F1F1F1;strokeColor=#181818;strokeWidth=0.5;shadow=0;" plantUmlBaseValue="Briefing" id="bbzHx_3mPFtjx50YCcCP-9">
+          <mxCell parent="1" style="swimlane;collapsible=0;startSize=26;whiteSpace=wrap;align=center;html=1;fontSize=14;fontStyle=0;rounded=1;absoluteArcSize=1;arcSize=25;fillColor=#F1F1F1;swimlaneFillColor=#F1F1F1;strokeColor=#181818;strokeWidth=0.5;shadow=0;" vertex="1">
+            <mxGeometry height="88" width="240" x="360" y="400" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="adjustRoll(r) = r (pure)&#xa;canMove() = false&#xa;observeRoll(r) tracks consecutive 3s" plantUmlId="sdesc_8" plantUmlBaseStyle="text;align=left;verticalAlign=top;spacingLeft=6;spacingTop=2;whiteSpace=wrap;fillColor=none;strokeColor=none;html=1;fontSize=14;" plantUmlBaseValue="adjustRoll(r) = r (pure)&#xa;canMove() = false&#xa;observeRoll(r) tracks consecutive 3s" id="bbzHx_3mPFtjx50YCcCP-10">
+          <mxCell parent="bbzHx_3mPFtjx50YCcCP-9" style="text;align=left;verticalAlign=top;spacingLeft=6;spacingTop=2;whiteSpace=wrap;fillColor=none;strokeColor=none;html=1;fontSize=14;" vertex="1">
+            <mxGeometry height="54" width="264" y="26" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="bbzHx_3mPFtjx50YCcCP-32" edge="1" parent="1" source="bbzHx_3mPFtjx50YCcCP-3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.25;exitY=1;exitDx=0;exitDy=0;entryX=0.331;entryY=-0.018;entryDx=0;entryDy=0;entryPerimeter=0;endArrow=block;endFill=1;" target="bbzHx_3mPFtjx50YCcCP-9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="bbzHx_3mPFtjx50YCcCP-34" connectable="0" parent="bbzHx_3mPFtjx50YCcCP-32" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;span style=&quot;font-size: 12px; color: light-dark(rgb(255, 255, 255), rgb(255, 255, 255));&quot;&gt;teleported to Beta (T-12)&lt;/span&gt;" vertex="1">
+          <mxGeometry relative="1" x="-0.1055" y="-3" as="geometry">
+            <mxPoint x="-67" y="11" as="offset" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

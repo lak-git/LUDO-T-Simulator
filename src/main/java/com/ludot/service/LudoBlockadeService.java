@@ -7,7 +7,6 @@ import java.util.Optional;
 import com.ludot.config.constant.BlockadeConstants;
 import com.ludot.config.constant.BoardConstants;
 import com.ludot.config.enums.Colour;
-import com.ludot.config.enums.Direction;
 import com.ludot.model.board.Board;
 import com.ludot.model.board.ROBoard;
 import com.ludot.model.piece.Blockade;
@@ -70,8 +69,9 @@ public class LudoBlockadeService implements BlockadeService
             return MoveOutcome.noMove();
         }
 
-        ValidationResult validation = validator.validateMove(new MoveBlockade(blockade, roll), board, roll,
-            homeGateOpen);
+        ValidationResult validation = validator.validateMove(
+            new MoveBlockade(blockade, roll), board, roll, homeGateOpen
+        );
         if (!validation.legal())
         {
             return MoveOutcome.noMove();
@@ -83,15 +83,16 @@ public class LudoBlockadeService implements BlockadeService
         // Capture of an opponent single piece: every participant counts a capture.
         if (validation.capturedPiece().isPresent())
         {
-            return captureVictimAndMove(blockade, validation.capturedPiece().get(), from.get(), resolved,
-                validation, board);
+            return captureVictimAndMove(
+                blockade, validation.capturedPiece().get(), from.get(), resolved, validation, board
+            );
         }
 
         // Merge into an own single piece or an own blockade (occupants join order preserved).
         Optional<Blockade> joined = validation.blockadeToJoin();
         Optional<Movable> occupant = board.occupantAt(resolved);
-        Piece ownSingle = occupant.isPresent() && occupant.get() instanceof Piece own && own.colour == colour
-            ? own : null;
+        Piece ownSingle = occupant.isPresent() && occupant.get() instanceof Piece own && 
+        own.colour == colour ? own : null;
         if (joined.isPresent() || ownSingle != null)
         {
             return mergeIntoOwn(blockade, joined, ownSingle, from.get(), resolved, validation, board);
@@ -99,9 +100,11 @@ public class LudoBlockadeService implements BlockadeService
 
         // T-8: landing on an EQUAL-size opponent blockade captures it.
         Optional<Blockade> capturedBlockade = Optional.empty();
-        if (occupant.isPresent() && occupant.get() instanceof Blockade opponentBlockade
+        if (
+            occupant.isPresent() && occupant.get() instanceof Blockade opponentBlockade
             && opponentBlockade.occupants().get(0).colour != colour
-            && opponentBlockade.size() == blockade.size())
+            && opponentBlockade.size() == blockade.size()
+        )
         {
             capturedBlockade = Optional.of(opponentBlockade);
             for (Piece victim : opponentBlockade.occupants())
@@ -127,8 +130,10 @@ public class LudoBlockadeService implements BlockadeService
     }
 
     /** Captures an opponent single piece and moves the blockade onto the vacated cell. */
-    private static MoveOutcome captureVictimAndMove(Blockade blockade, Piece victim, BoardPosition from,
-                                                    BoardPosition resolved, ValidationResult validation, Board board)
+    private static MoveOutcome captureVictimAndMove(
+        Blockade blockade, Piece victim, BoardPosition from,
+        BoardPosition resolved, ValidationResult validation, Board board
+    )
     {
         board.clear(resolved);
         victim.resetToBase();
@@ -143,9 +148,10 @@ public class LudoBlockadeService implements BlockadeService
     }
 
     /** Merges the moving blockade into an own single piece or an own blockade. */
-    private static MoveOutcome mergeIntoOwn(Blockade blockade, Optional<Blockade> joined, Piece ownSingle,
-                                            BoardPosition from, BoardPosition resolved,
-                                            ValidationResult validation, Board board)
+    private static MoveOutcome mergeIntoOwn(
+        Blockade blockade, Optional<Blockade> joined, Piece ownSingle, BoardPosition from, 
+        BoardPosition resolved, ValidationResult validation, Board board
+    )
     {
         if (joined.isPresent())
         {
@@ -203,8 +209,9 @@ public class LudoBlockadeService implements BlockadeService
             // resolution: captures and partials allowed. The executor's T-5
             // breaking logic removes the leaver from the blockade. The home gate
             // stays closed here: a forced break is not a gate-buffered turn.
-            ValidationResult validation = validator.validateMove(new AdvancePiece(leaver, units), board, units,
-                false);
+            ValidationResult validation = validator.validateMove(
+                new AdvancePiece(leaver, units), board, units, false
+            );
             if (!validation.legal())
             {
                 // INTERPRETATION (flagged): an impossible leaver move keeps that
@@ -231,7 +238,9 @@ public class LudoBlockadeService implements BlockadeService
         }
         for (byte offset = 0; offset < BoardConstants.HOME_STRETCH_LENGTH; offset++)
         {
-            Optional<Blockade> candidate = candidateAt(new HomeStretch(player.colour(), offset), player.colour(), board);
+            Optional<Blockade> candidate = candidateAt(
+                new HomeStretch(player.colour(), offset), player.colour(), board
+            );
             if (candidate.isPresent() && candidate.get().formationSequence() < oldestSequence)
             {
                 oldest = candidate.get();

@@ -35,7 +35,7 @@ com.ludot
 | `mvn compile` | Compile the sources |
 | `mvn exec:java` | Run the simulator from source |
 | `mvn test` | Run the unit tests |
-| `mvn package` then `java -jar target/ludo-t-simulator-1.0-SNAPSHOT.jar` | Build and run the executable jar |
+| `mvn package` then `java -jar target/ludo-t-simulator-1.0-SNAPSHOT.jar --seed <seed>` | Build and run the executable jar |
 | `mvn clean` | Remove build output |
 
 ## Notes

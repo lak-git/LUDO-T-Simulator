@@ -11,7 +11,6 @@ import com.ludot.config.enums.Colour;
 import com.ludot.config.enums.Direction;
 import com.ludot.model.board.FourPlayerBoard;
 import com.ludot.model.piece.Blockade;
-import com.ludot.model.piece.Movable;
 import com.ludot.model.piece.Piece;
 import com.ludot.model.player.AIPlayer;
 import com.ludot.model.player.Player;

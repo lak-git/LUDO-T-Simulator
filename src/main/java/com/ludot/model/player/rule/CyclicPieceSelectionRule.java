@@ -21,12 +21,6 @@ import com.ludot.model.position.BoardPosition;
  * members count as movable (breaking moves, T-5) and legality is checked
  * direction-aware. Stateful — one instance per BlueStrategy.
  *
- * M4: the mystery-cell preference (2.1.4) ranks the candidates' moves: a
- * counterclockwise piece prefers (ranks first) a legal move landing ON the
- * mystery cell; a clockwise piece prefers a move NOT landing on it (a
- * mystery-landing move ranks last; if ALL legal moves land on it, one is
- * taken anyway). Equal ranks resolve to the earliest slot in the cyclic
- * order, preserving the plain cyclic behaviour when no mystery cell exists.
  */
 public class CyclicPieceSelectionRule implements PriorityRule
 {

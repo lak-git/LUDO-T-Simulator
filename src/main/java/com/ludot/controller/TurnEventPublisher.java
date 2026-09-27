@@ -54,8 +54,9 @@ public class TurnEventPublisher
         this.players = players;
     }
 
-    public void publishOutcomeEvents(Colour colour, TurnOutcome outcome,
-                                     Map<Piece, Direction> directionsBeforeTurn)
+    public void publishOutcomeEvents(
+        Colour colour, TurnOutcome outcome, Map<Piece, Direction> directionsBeforeTurn
+    )
     {
         for (Piece released : outcome.briefingReleased())
         {
@@ -141,8 +142,10 @@ public class TurnEventPublisher
         publishSingleCapture(colour, outcome);
     }
 
-    private void publishAdvanceOutcome(Colour colour, TurnOutcome outcome, AdvancePiece advance,
-                                       Map<Piece, Direction> directionsBeforeTurn)
+    private void publishAdvanceOutcome(
+        Colour colour, TurnOutcome outcome,
+        AdvancePiece advance, Map<Piece, Direction> directionsBeforeTurn
+    )
     {
         Piece piece = advance.piece();
         MoveOutcome move = outcome.move();
@@ -156,15 +159,23 @@ public class TurnEventPublisher
             BoardPosition attemptedTo = moveDirection == null ? move.to()
                 : board.destinationAfter(move.from(), advance.cells(), moveDirection, piece.colour)
                     .orElse(move.to());
-            publisher.publish(new PieceBlockedEvent(colour, piece, move.from(), attemptedTo,
-                outcome.validation().blockingPiece().orElse(null),
-                outcome.validation().partialMoveAllowed().orElse(null)));
+            publisher.publish(
+                new PieceBlockedEvent(
+                    colour, piece, move.from(), attemptedTo,
+                    outcome.validation().blockingPiece().orElse(null),
+                    outcome.validation().partialMoveAllowed().orElse(null)
+                )
+            );
             publishSingleCapture(colour, outcome);
         }
         else
         {
-            publisher.publish(new PieceAdvancedEvent(colour, piece, move.from(), move.to(),
-                advance.cells(), moveDirection));
+            publisher.publish(
+                new PieceAdvancedEvent(
+                    colour, piece, move.from(), move.to(),
+                    advance.cells(), moveDirection
+                )
+            );
             publishSingleCapture(colour, outcome);
         }
         publishBlockadeFormed(colour, outcome, move.to());
@@ -175,8 +186,12 @@ public class TurnEventPublisher
         MoveOutcome move = outcome.move();
         if (move != null && move.to() != null)
         {
-            publisher.publish(new BlockadeMovedEvent(colour, moveBlockade.blockade(), move.from(), move.to(),
-                outcome.blockadeUnits(), outcome.blockadeDirection()));
+            publisher.publish(
+                new BlockadeMovedEvent(
+                    colour, moveBlockade.blockade(), move.from(), move.to(),
+                    outcome.blockadeUnits(), outcome.blockadeDirection()
+                )
+            );
             publishSingleCapture(colour, outcome);
             if (outcome.capturedBlockade().isPresent())
             {
@@ -184,8 +199,10 @@ public class TurnEventPublisher
                 int capturedOnBoardCount = countOnBoard(captured.occupants().get(0).colour);
                 int capturedOnBaseCount = BoardConstants.PIECES_PER_PLAYER - capturedOnBoardCount
                     - countAtHome(captured.occupants().get(0).colour);
-                publisher.publish(new BlockadeCapturedEvent(colour, moveBlockade.blockade(),
-                    captured.occupants().get(0).colour, captured, move.to(), capturedOnBoardCount, capturedOnBaseCount));
+                publisher.publish(new BlockadeCapturedEvent(
+                    colour, moveBlockade.blockade(), captured.occupants().get(0).colour,
+                    captured, move.to(), capturedOnBoardCount, capturedOnBaseCount)
+                );
             }
         }
     }
@@ -270,7 +287,9 @@ public class TurnEventPublisher
                 leavers.add(move.piece());
             }
         }
-        publisher.publish(new BlockadeBrokenEvent(colour, at, leavers, outcome.breakUnitsEach(), true, stayer));
+        publisher.publish(new BlockadeBrokenEvent(
+            colour, at, leavers, outcome.breakUnitsEach(), true, stayer)
+        );
 
         for (MoveOutcome move : outcome.breakMoves())
         {
@@ -282,8 +301,10 @@ public class TurnEventPublisher
                 Piece victim = move.captured().get();
                 int capturedOnBoardCount = countOnBoard(victim.colour);
                 int capturedOnBaseCount = BoardConstants.PIECES_PER_PLAYER - capturedOnBoardCount - countAtHome(victim.colour);
-                publisher.publish(new PieceCapturedEvent(colour, leaver, victim.colour, victim, move.to(),
-                    capturedOnBoardCount, capturedOnBaseCount));
+                publisher.publish(new PieceCapturedEvent(
+                    colour, leaver, victim.colour, victim, move.to(),
+                    capturedOnBoardCount, capturedOnBaseCount)
+                );
             }
         }
 
