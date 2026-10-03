@@ -53,7 +53,7 @@ public class BlockadeTest
         assertEquals(Direction.COUNTERCLOCKWISE, blockade.direction());
     }
 
-    // ---------- M3: mutable join order + formation sequence ----------
+    // ---------- mutable join order + formation sequence ----------
 
     @Test
     public void addOccupantAppendsInJoinOrder()

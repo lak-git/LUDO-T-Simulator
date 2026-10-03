@@ -94,7 +94,7 @@ public class LudoMoveExecutorTest
         assertEquals(0, victim.approachPassCount());
         assertTrue(victim.state() instanceof Normal);
         assertFalse(board.positionOf(victim).isPresent());
-        // M3: the capturer's capture count increments (T-7 gate).
+        // The capturer's capture count increments (T-7 gate).
         assertEquals(1, capturer.captureCount());
 
         assertSame(capturer, board.occupantAt(new StandardPath((byte) 13)).get());

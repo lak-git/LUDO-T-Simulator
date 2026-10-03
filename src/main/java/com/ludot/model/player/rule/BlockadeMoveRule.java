@@ -38,7 +38,7 @@ public class BlockadeMoveRule implements PriorityRule
         Blockade best = null;
         for (Blockade blockade : ownBlockades(context))
         {
-            // M4: a blockade with any movement-restricted occupant cannot move.
+            // A blockade with any movement-restricted occupant cannot move.
             // Blockade moves are never roll-adjusted by effects.
             if (blockade.occupants().stream().anyMatch(p -> !p.state().canMove()))
             {

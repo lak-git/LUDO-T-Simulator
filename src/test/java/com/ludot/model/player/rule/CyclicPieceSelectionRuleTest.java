@@ -54,7 +54,7 @@ public class CyclicPieceSelectionRuleTest
         PlayerAction first = rule.apply(new TurnContext((byte) 3, player, board));
         assertEquals(new AdvancePiece(pieces.get(0), (byte) 3), first);
 
-        // Turn 2: B2 lands on own B3 -> block formation (legal in M3).
+        // Turn 2: B2 lands on own B3 -> block formation.
         PlayerAction second = rule.apply(new TurnContext((byte) 3, player, board));
         assertEquals(new AdvancePiece(pieces.get(1), (byte) 3), second);
 
@@ -121,7 +121,7 @@ public class CyclicPieceSelectionRuleTest
         assertEquals(new AdvancePiece(pieces.get(1), (byte) 3), action);
     }
 
-    // ------------------------------------------------- M4: mystery preference
+    // ------------------------------------------------- Mystery preference
 
     @Test
     public void counterclockwiseCandidatePrefersTheMysteryLandingMove()

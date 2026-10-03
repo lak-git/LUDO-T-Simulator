@@ -20,7 +20,7 @@ import com.ludot.model.position.StandardPath;
 /**
  * Capture an opponent piece by landing on it. Red: onlyNeedy=false (any own
  * piece may capture; target = the opponent piece closest to ITS OWN home per
- * the M2 metric). Yellow: onlyNeedy=true (only pieces with captureCount==0 may
+ * the metric). Yellow: onlyNeedy=true (only pieces with captureCount==0 may
  * capture). Only single-piece moves are considered (never whole blockades).
  * Tie-breaks: lower capturer piece index, then lower target index.
  */
@@ -94,12 +94,11 @@ public class CaptureFirstRule implements PriorityRule
 
     /**
      * Remaining distance from the target's position to the target's own home
-     * (M2 metric): StandardPath(i) -> (approach - i) mod 52 + 6;
+     * StandardPath(i) -> (approach - i) mod 52 + 6;
      * HomeStretch(c, o) -> 5 - o.
      *
      * NOTE: unlike {@link AbstractPlayerStrategy#remainingDistanceToHome} — the
-     * mover's own direction-aware distance — this is the TARGET piece's M2
-     * metric (always toward the target's own home, ignoring its direction).
+     * mover's own direction-aware distance (always toward the target's own home, ignoring its direction).
      */
     private int targetDistanceToOwnHome(CaptureCandidate candidate, ROBoard board)
     {

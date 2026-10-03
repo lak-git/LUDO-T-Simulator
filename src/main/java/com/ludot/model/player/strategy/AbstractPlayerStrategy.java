@@ -52,7 +52,7 @@ public abstract class AbstractPlayerStrategy implements PlayerStrategy
     }
 
     /**
-     * M3 fallback: full legal moves first, then partials, then a base exit on a
+     * Fallback: full legal moves first, then partials, then a base exit on a
      * six; blockade members are breaking-move candidates (T-5, full roll,
      * original direction) AFTER non-blockade pieces. NoLegalMove if nothing.
      */
@@ -97,8 +97,10 @@ public abstract class AbstractPlayerStrategy implements PlayerStrategy
     }
 
     /** The first piece whose {@code destination} is present, or null when none advances. */
-    private static PlayerAction firstAdvanceWhere(List<Piece> pieces, TurnContext context,
-                                                  BiFunction<Piece, Byte, Optional<BoardPosition>> destination)
+    private static PlayerAction firstAdvanceWhere(
+        List<Piece> pieces, TurnContext context,
+        BiFunction<Piece, Byte, Optional<BoardPosition>> destination
+    )
     {
         for (Piece piece : pieces)
         {
@@ -114,7 +116,7 @@ public abstract class AbstractPlayerStrategy implements PlayerStrategy
     // ------------------------------------------------- shared movement helpers
 
     /**
-     * M4: the piece's effect-adjusted roll for movement prediction; zero when
+     * The piece's effect-adjusted roll for movement prediction; zero when
      * the piece cannot move this turn (Briefing-restricted, or a sick roll
      * halving to zero). adjustRoll is pure, so predicting is safe.
      */
@@ -248,7 +250,9 @@ public abstract class AbstractPlayerStrategy implements PlayerStrategy
     }
 
     /** True when an opponent blockade sits strictly between from and the destination. */
-    private static boolean opponentBlockadeBlocksPath(ROBoard board, Piece piece, BoardPosition from, byte steps)
+    private static boolean opponentBlockadeBlocksPath(
+        ROBoard board, Piece piece, BoardPosition from, byte steps
+    )
     {
         if (!(from instanceof StandardPath path) || piece.direction() == null)
         {
@@ -389,7 +393,9 @@ public abstract class AbstractPlayerStrategy implements PlayerStrategy
     }
 
     /** Landing legality for a blockade move: own blockade merges, equal-size opponent captures (T-8). */
-    private static Optional<BoardPosition> blockadeMoveLanding(ROBoard board, Blockade blockade, BoardPosition resolved)
+    private static Optional<BoardPosition> blockadeMoveLanding(
+        ROBoard board, Blockade blockade, BoardPosition resolved
+    )
     {
         Colour colour = blockade.occupants().get(0).colour;
         Optional<Movable> occupant = board.occupantAt(resolved);

@@ -98,7 +98,7 @@ public class GameEngineTest
         assertEquals(4, winners.size());
         assertEquals(4, winners.stream().distinct().count());
 
-        // M4: the mystery cell spawned (never before the first round completed)
+        // The mystery cell spawned (never before the first round completed)
         // and the game ran to completion with the spawn clock active.
         int firstSpawn = -1;
         int roundStatusCount = 0;

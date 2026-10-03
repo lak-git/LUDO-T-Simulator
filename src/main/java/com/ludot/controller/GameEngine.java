@@ -83,7 +83,7 @@ public class GameEngine
 
             roundTracker.incrementRound();
 
-            // M4 (T-10): the mystery-cell clock ticks at the round boundary,
+            // (T-10): the mystery-cell clock ticks at the round boundary,
             // after the round counter moved and before the round status.
             mysteryService.advanceClock(board);
             Optional<MysteryCell> spawned = mysteryService.spawnedThisRound();
@@ -217,7 +217,7 @@ public class GameEngine
             if (sixes >= DiceConstants.MAX_CONSECUTIVE_SIXES)
             {
                 // T-6: on a third consecutive six a blockade must break; without
-                // one the roll is forfeited as in M2 (Rule 4).
+                // one the roll is forfeited as in (Rule 4).
                 consecutiveSixes.put(colour, 0);
                 return Optional.of(turnService.resolveForcedBreak(player, board));
             }

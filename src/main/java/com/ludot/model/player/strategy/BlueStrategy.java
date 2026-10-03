@@ -10,7 +10,7 @@ public class BlueStrategy extends AbstractPlayerStrategy
     // The cyclic selector is stateful: constructed once per strategy instance.
     private final CyclicPieceSelectionRule cyclicRule = new CyclicPieceSelectionRule();
 
-    // Assignment 2.1.4: cyclic piece selection. Mystery-cell preference is M4.
+    // Assignment 2.1.4: cyclic piece selection.
     @Override
     protected List<PriorityRule> priorityRules()
     {

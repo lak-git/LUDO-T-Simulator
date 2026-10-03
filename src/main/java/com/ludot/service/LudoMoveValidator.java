@@ -95,12 +95,12 @@ public class LudoMoveValidator implements MoveValidator
     )
     {
         Piece piece = advance.piece();
-        // M4: an effect that forbids movement (Briefing) makes any advance invalid.
+        // An effect that forbids movement (Briefing) makes any advance invalid.
         if (!piece.state().canMove())
         {
             return ValidationResult.rejected(Optional.empty(), Optional.empty());
         }
-        // M4: the state effect adjusts the roll (sick halves, energized doubles);
+        // The state effect adjusts the roll (sick halves, energized doubles);
         // an adjusted value of zero means the piece cannot move this turn.
         byte effective = piece.state().adjustRoll(roll);
         if (effective == 0)

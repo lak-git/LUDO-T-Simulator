@@ -34,7 +34,7 @@ import com.ludot.utils.random.Coin;
  * Facade: validates, tosses the coin for base exits (T-1), executes, and
  * aggregates everything the engine needs into a TurnOutcome. Blockade moves are
  * executed by the blockade service; forced breaks are delegated wholesale.
- * M4: observes every owner roll per piece (Briefing triple-3 release), resolves
+ * Observes every owner roll per piece (Briefing triple-3 release), resolves
  * mystery-cell landings after a successful advance, and ticks effect countdowns
  * at the end of the turn.
  */
@@ -74,7 +74,7 @@ public class LudoTurnResolutionService implements TurnResolutionService
         // report the engine needs to publish events — the report is a log, not a query.
         TurnContext context = new TurnContext(roll, player, board);
 
-        // M4 (T-13): a briefing piece released by its third consecutive three is
+        // (T-13): a briefing piece released by its third consecutive three is
         // reset to base and reported to the engine.
         List<Piece> briefingReleased = releaseBriefingPieces(player, roll, board);
 
@@ -130,7 +130,7 @@ public class LudoTurnResolutionService implements TurnResolutionService
             bonusRoll = true;
         }
 
-        // M4 (T-11): a successful single-piece advance landing on the active
+        // (T-11): a successful single-piece advance landing on the active
         // mystery cell teleports. The piece must still sit there as a SINGLE
         // piece (it may have merged into an own blockade on the way — then the
         // "landing" was a join, not a mystery landing). A teleport capture
@@ -141,7 +141,7 @@ public class LudoTurnResolutionService implements TurnResolutionService
             bonusRoll = true;
         }
 
-        // M4: effect countdowns tick at the END of the owner's turn. The piece
+        // Effect countdowns tick at the END of the owner's turn. The piece
         // that received an effect THIS turn (a teleport) keeps its full
         // duration; every other piece (including Normal) ticks harmlessly.
         tickEffects(player, teleport, action);
@@ -161,7 +161,7 @@ public class LudoTurnResolutionService implements TurnResolutionService
     }
 
     /**
-     * M4 (T-13): every piece of the player observes the roll BEFORE the strategy
+     * (T-13): every piece of the player observes the roll BEFORE the strategy
      * decides; a briefing piece released by its third consecutive three is reset
      * to base and returned to the caller for reporting.
      */

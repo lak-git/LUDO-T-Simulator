@@ -29,7 +29,7 @@ import com.ludot.utils.random.DefaultRNG;
 
 
 /**
- * Case list (M4 spec section 14 items 1-2):
+ * Case list:
  * <ol>
  * <li>No spawn before two rounds from the first standard-path piece; spawn at
  *     the second round boundary.</li>

@@ -89,7 +89,7 @@ public class TurnEventPublisher
             publishBlockadeMoveOutcome(colour, outcome, moveBlockade);
         }
 
-        // M4: mystery-cell teleports follow the movement events; a cancelled
+        // Mystery-cell teleports follow the movement events; a cancelled
         // teleport (empty targets) prints nothing.
         if (outcome.teleport().isPresent() && !outcome.teleport().get().targets().isEmpty())
         {

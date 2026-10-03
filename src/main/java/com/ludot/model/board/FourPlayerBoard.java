@@ -170,7 +170,9 @@ public class FourPlayerBoard implements Board
     }
 
     @Override
-    public Optional<BoardPosition> destinationAfter(BoardPosition from, int steps, Direction direction, Colour colour)
+    public Optional<BoardPosition> destinationAfter(
+        BoardPosition from, int steps, Direction direction, Colour colour
+    )
     {
         return switch (from)
         {
@@ -182,8 +184,9 @@ public class FourPlayerBoard implements Board
         };
     }
 
-    private Optional<BoardPosition> destinationAfterStandardPath(StandardPath from, int steps, Direction direction,
-                                                                 Colour colour)
+    private Optional<BoardPosition> destinationAfterStandardPath(
+        StandardPath from, int steps, Direction direction, Colour colour
+    )
     {
         int i = from.cellIndex();
         int approach = ((StandardPath) xCellFor(colour)).cellIndex() - 6;

@@ -115,7 +115,7 @@ public class FourPlayerBoardTest
         assertSame(mysteryCell, board.currentMysteryCell());
     }
 
-    // ---------- M2/M3: destinationAfter / positionOf / isAtHome ----------
+    // ---------- destinationAfter / positionOf / isAtHome ----------
 
     @Test
     public void destinationAfterWrapsForwardAcrossTheStandardPath()
@@ -179,7 +179,7 @@ public class FourPlayerBoardTest
         assertFalse(board.destinationAfter(new Home(), 3, Direction.CLOCKWISE, Colour.RED).isPresent());
     }
 
-    // ---------- M3: counterclockwise geometry ----------
+    // ---------- counterclockwise geometry ----------
 
     @Test
     public void destinationAfterCounterclockwiseWrapsBackwardAcrossZero()
@@ -267,7 +267,7 @@ public class FourPlayerBoardTest
         assertFalse(board.positionOf(finished).isPresent());
     }
 
-    // ---------- M3: positionOf finds blockade members ----------
+    // ---------- positionOf finds blockade members ----------
 
     @Test
     public void positionOfFindsBlockadeMembers()

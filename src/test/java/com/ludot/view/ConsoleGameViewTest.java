@@ -250,7 +250,7 @@ public class ConsoleGameViewTest
         assertEquals("[BLUE] wins!!!\n", output());
     }
 
-    // ---------- M3: coin and blockade templates ----------
+    // ---------- coin and blockade templates ----------
 
     @Test
     public void coinTossedEventPrintsTheTossAndDirection()
@@ -336,7 +336,7 @@ public class ConsoleGameViewTest
             + "Piece G1 remains at location 10.\n", output());
     }
 
-    // ---------- M4: mystery cell ----------
+    // ---------- mystery cell ----------
 
     @Test
     public void mysteryCellSpawnedEventPrintsTheExactLine()
